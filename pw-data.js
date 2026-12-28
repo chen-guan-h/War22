@@ -3,25 +3,25 @@
 // ==========================================================================
 (function (root) {
   var PW = root.PW = root.PW || {};
-  // ---------- 地圖：整張一個畫面看完。左邊廚房三層（46%）、中間植物兩層（30%）、右邊怪物進攻區（24%）；廚房一、二樓直接走得到植物區 ----------
-  PW.W = 1300; PW.H = 388; PW.FL = { 3: 120, 2: 240, 1: 372 }; PW.KX = 600; PW.LEAK = 611; PW.NS = 10;   // NS＝每層幾格植物
+  // ---------- 地圖：整張一個畫面看完。左邊廚房三層、中間植物兩層（間距 106.5）、右邊怪物進攻區；廚房以右的寬度會依螢幕比例伸縮，剛好填滿；廚房一、二樓直接走得到植物區 ----------
+  PW.W = 1950; PW.H = 388; PW.FL = { 3: 120, 2: 240, 1: 372 }; PW.KX = 600; PW.LEAK = 611; PW.NS = 10;   // NS＝每層幾格植物
   PW.LANE = [2, 1];   // 0＝第二層、1＝第一層
-  PW.SX = function (i) { return 650 + (i % PW.NS) * 35.5; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
+  PW.SX = function (i) { return 652 + (i % PW.NS) * 106.5; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
   PW.ROPES = [{ x: 404, a: 3, b: 2, k: 'rope' }, { x: 184, a: 2, b: 1, k: 'rope' }, { x: 618, a: 2, b: 1, k: 'ladder' }];
   // ---------- 食材 ----------
   PW.ING = {
     egg: ['雞蛋', 'egg'], eggK: ['煎蛋', 'eggCooked'], ban: ['香蕉', 'banana'], milk: ['牛奶', 'cartonSmall'], tom: ['番茄', 'tomato'], tomC: ['番茄片', 'tomatoSlice'], cab: ['高麗菜', 'cabbage'], cabC: ['菜絲', 'cabbage', 1],
     bread: ['吐司', 'bread'], chz: ['起司', 'cheese'], chzC: ['起司片', 'cheeseCut'], bac: ['生培根', 'baconRaw'], bacK: ['煎培根', 'bacon'], str: ['草莓', 'strawberry'], mus: ['香菇', 'mushroom'], musC: ['香菇片', 'mushroomHalf'], oni: ['洋蔥', 'onion'], oniC: ['洋蔥片', 'onionHalf'],
-    bun: ['漢堡包', 'loafRound'], meat: ['生肉排', 'meatRaw'], meatK: ['煎肉排', 'meatPatty'], rice: ['白米', 'bag'], riceK: ['白飯', 'riceBall'], fish: ['鮭魚', 'fish'], fishC: ['鮭魚片', 'sushiSalmon'], flour: ['麵粉', 'bagFlat'], bag: ['長棍麵包', 'loafBaguette'], sau: ['香腸', 'sausage'], sauK: ['煎香腸', 'meatSausage'],
+    bun: ['漢堡包', 'loafRound'], meat: ['生肉排', 'meatRaw'], meatK: ['煎肉排', 'meatPatty'], rice: ['白米', 'bag'], riceK: ['白飯', 'riceBall'], fish: ['鮭魚', 'fish'], fishC: ['鮭魚片', 'sushiSalmon'], flour: ['麵粉', 'bagFlat'], dough: ['麵團', 'dough'], bag: ['長棍麵包', 'loafBaguette'], sau: ['香腸', 'sausage'], sauK: ['煎香腸', 'meatSausage'],
     tur: ['生雞', 'wholerHam'], turK: ['烤雞', 'turkey'], pap: ['甜椒', 'paprika'], papC: ['甜椒圈', 'paprikaSlice'],
     bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], pcake: ['鬆餅', 'pancakes'], burnt: ['燒焦的東西', 'burnt']
   };
-  PW.CUT = { tom: 'tomC', cab: 'cabC', chz: 'chzC', mus: 'musC', oni: 'oniC', fish: 'fishC', pap: 'papC' };
-  // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；ask：要動手的時間（翻面、攪拌）
+  PW.CUT = { tom: 'tomC', cab: 'cabC', chz: 'chzC', mus: 'musC', oni: 'oniC', fish: 'fishC', pap: 'papC', flour: 'dough' };   // 麵粉在砧板上揉成麵團
+  // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；ask：每種食物要動手的時間（調火、翻面、攪拌）
   PW.DEV = {
-    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK'], [['flour', 'milk'], 'pcake']], time: [6.5, 8.5, 11.5, 17], ask: [[3, 5.6, '翻面']] },
-    pot: { n: '湯鍋', make: [[['musC', 'oniC'], 'soup'], [['rice'], 'riceK'], [['rice', 'fishC', 'papC'], 'stew']], time: [11, 14, 19, 28], ask: [[3.5, 6.5, '攪拌'], [8.5, 11.5, '攪拌']] },
-    oven: { n: '烤箱', make: [[['flour', 'tomC', 'chzC'], 'pizza'], [['tur'], 'turK'], [['meat', 'papC', 'oniC'], 'skew'], [['flour', 'egg', 'milk'], 'cake']], time: [12, 15, 18.5, 25], ask: [] },
+    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK'], [['dough', 'milk'], 'pcake']], time: [6.5, 8.5, 11.5, 17], ask: { eggK: [[2.4, 4.6, '翻面'], [5.4, 7.4, '轉小火']], bacK: [[1.6, 3.6, '轉大火'], [4.4, 6.6, '翻面']], meatK: [[1.2, 3, '轉大火'], [3.7, 5.5, '翻面'], [6.2, 8, '轉小火']], sauK: [[2, 3.9, '翻面'], [4.8, 6.7, '翻面']], pcake: [[1.6, 3.5, '轉小火'], [4.4, 6.5, '翻面']] } },
+    pot: { n: '湯鍋', make: [[['musC', 'oniC'], 'soup'], [['rice'], 'riceK'], [['rice', 'fishC', 'papC'], 'stew']], time: [11, 14, 19, 28], ask: { soup: [[3, 6.5, '攪拌'], [8.5, 12, '攪拌']], riceK: [[4, 9, '攪拌']], stew: [[3, 6.5, '攪拌'], [8.5, 12, '攪拌']] } },
+    oven: { n: '烤箱', make: [[['dough', 'tomC', 'chzC'], 'pizza'], [['tur'], 'turK'], [['meat', 'papC', 'oniC'], 'skew'], [['dough', 'egg', 'milk'], 'cake']], time: [12, 15, 18.5, 25] },
     blend: { n: '果汁機', make: [[['ban', 'milk'], 'bmilk'], [['str', 'milk'], 'smilk']] }
   };
   // 食材價錢（從食材箱拿出來就扣錢，沒動過放回去會退）
@@ -35,12 +35,15 @@
     { n: '鮭魚壽司', i: 'makiSalmon', c: ['riceK', 'fishC'], tr: 3, p: 'ice' }, { n: '瑪格麗特披薩', i: 'pizza', c: ['pizza'], tr: 3, p: 'torch' }, { n: '烤雞大餐', i: 'turkey', c: ['turK', 'cabC', 'tomC'], tr: 3, p: 'fume' },
     { n: '草莓蛋糕', i: 'cakeBirthday', c: ['cake', 'str'], tr: 4, p: 'hypno' }, { n: '烤串套餐', i: 'skewerVegetables', c: ['skew', 'riceK'], tr: 4, p: 'three' }, { n: '豪華雙層堡', i: 'burgerDouble', c: ['bun', 'meatK', 'meatK', 'bacK', 'chzC', 'tomC'], tr: 5, p: 'cherry' }, { n: '海鮮燉飯套餐', i: 'panStew', c: ['stew', 'eggK', 'tomC', 'cabC'], tr: 5, p: 'cat' },
     { n: '草莓聖代', i: 'sundae', c: ['smilk', 'ban'], tr: 2, ty: 'spd' }, { n: '培根蛋早餐', i: 'plateDinner', c: ['bacK', 'eggK'], tr: 2, ty: 'crit' }, { n: '潛艇堡', i: 'sub', c: ['bag', 'cabC', 'tomC', 'chzC'], tr: 3, ty: 'hp' }, { n: '墨西哥塔可', i: 'taco', c: ['meatK', 'cabC', 'tomC'], tr: 3, ty: 'atk' }, { n: '草莓鬆餅', i: 'pancakes', c: ['pcake', 'str'], tr: 3, ty: 'skl' }];
-  // ---------- 玩家投擲（楓之谷技能的投射物）。base＝沒吃東西時丟飛刀；吃了主食換成另一種投擲技能，輔助料理是加成。遊戲裡不說明，讓玩家自己摸索 ----------
-  //  m 倍率、k 投射物、h 命中特效、u 音效、n 發數、pc 穿透、a 爆炸範圍、sl 減速、kb 撞退、ch 魅惑、gold 掉錢、r 射程
-  PW.ME = { base: { m: 1, k: 't_star', h: 'h_star', u: 'u_star', kb: 5 }, puff: { m: 0.62, k: 't_two', h: 'h_star', u: 'u_star', n: 2 }, sun: { m: 1, k: 't_coin', h: 'h_coin', u: 'u_star', gold: 1 }, nut: { m: 0.95, k: 'b_nut', h: 'h_nut', u: 'h_gun', kb: 34, shield: 1 }, pea: { m: 0.42, k: 't_arrow', h: 'h_arrow', u: 'u_bomb', n: 3 },
-    spike: { m: 0.8, k: 't_mine', h: 'h_mine', u: 'u_star', a: 70, sl: 1.5 }, scare: { m: 0.85, k: 't_big', h: 'h_big', u: 'u_star', pc: 4 }, chomp: { m: 1.7, k: 't_magic', h: 'h_magic', u: 'u_holy', r: 300 }, ice: { m: 0.95, k: 'b_ice', h: 'h_ice', u: 'u_holy', sl: 3, pc: 1 }, torch: { m: 1.05, k: 't_fire', h: 'h_fire', u: 'u_fire', a: 60 },
-    fume: { m: 0.8, k: 't_poison', h: 'h_poison', u: 'u_poison', a: 115, sl: 1 }, hypno: { m: 1, k: 'b_love', h: 'h_love', u: 'u_holy', ch: 0.55 }, three: { m: 0.85, k: 't_holy', h: 'h_holy', u: 'u_holy', both: 1 }, cherry: { m: 1.15, k: 't_bomb', h: 'h_bomb', u: 'u_bomb', a: 85 }, cat: { m: 0.62, k: 't_egg', h: 'h_egg', u: 'h_gun', n: 2, home: 1 } };
-  PW.MP = [0, 1.05, 1.12, 1.22, 1.33, 1.45]; PW.MA = [0, 0.04, 0.07, 0.12, 0.17, 0.22]; PW.MZ = [0, 0, 0, 1, 1, 2];   // 各星數：攻擊倍率、加成大小、多丟幾發。吃了就一直有效，沒有時間限制
+  // ---------- 玩家投擲（楓之谷技能的投射物）。base＝沒吃東西時丟飛刀；最多同時保存兩種技能，同一種最多吃 5 次 ----------
+  //  m 倍率、k 投射物、h 命中特效、u 音效、n 發數、pc 穿透、a 爆炸範圍、sl 減速、kb 撞退、ch 魅惑、gold 掉錢、r 第一次吃的射程；nm 按鍵名稱、ds 說明
+  PW.ME = { base: { m: 1, k: 't_star', h: 'h_star', u: 'u_base', kb: 5, r: 600, nm: '飛刀', ds: '一次打 1 隻' }, puff: { m: 0.62, k: 't_two', h: 'h_star', u: 'u_star', n: 2, r: 700, nm: '飛鏢', ds: '連丟 2 發' }, sun: { m: 1, k: 't_coin', h: 'h_coin', u: 'u_coin', gold: 1, r: 700, nm: '楓幣', ds: '打中會掉金幣' }, nut: { m: 0.95, k: 'b_nut', h: 'h_nut', u: 'u_nut', kb: 34, shield: 1, r: 650, nm: '堅果', ds: '撞退怪物，自己少受 60% 傷害' }, pea: { m: 0.42, k: 't_arrow', h: 'h_arrow', u: 'u_pea', n: 3, r: 750, nm: '連箭', ds: '連射 3 箭' },
+    spike: { m: 0.8, k: 't_mine', h: 'h_mine', u: 'u_mine', a: 95, sl: 1.5, r: 600, nm: '地雷', ds: '範圍爆炸＋減速' }, scare: { m: 0.85, k: 't_big', h: 'h_big', u: 'u_big', pc: 4, r: 800, nm: '手裏劍', ds: '貫穿' }, chomp: { m: 1.7, k: 't_magic', h: 'h_magic', u: 'u_magic', r: 460, nm: '重擊', ds: '射程短，單發最痛' }, ice: { m: 0.95, k: 'b_ice', h: 'h_ice', u: 'u_ice', sl: 3, pc: 1, r: 700, nm: '冰彈', ds: '減速 3 秒、貫穿' }, torch: { m: 1.05, k: 't_fire', h: 'h_fire', u: 'u_fire', a: 85, r: 700, nm: '火箭', ds: '小範圍爆炸' },
+    fume: { m: 0.8, k: 't_poison', h: 'h_poison', u: 'u_poison', a: 150, sl: 1, r: 600, nm: '毒球', ds: '大範圍＋減速' }, hypno: { m: 1, k: 'b_love', h: 'h_love', u: 'u_love', ch: 0.55, r: 700, nm: '愛心', ds: '55% 讓怪物往回走' }, three: { m: 0.85, k: 't_holy', h: 'h_holy', u: 'u_holy', both: 1, r: 700, nm: '聖箭', ds: '同時打上下兩層' }, cherry: { m: 1.15, k: 't_bomb', h: 'h_bomb', u: 'u_bomb', a: 115, r: 750, nm: '炸彈', ds: '大爆炸' }, cat: { m: 0.62, k: 't_egg', h: 'h_egg', u: 'h_gun', n: 2, home: 1, r: 800, nm: '追蹤', ds: '2 發自動追蹤兩層' } };
+  PW.EMAX = 5; PW.KMAX = 2;   // 同一種最多吃幾次、技能最多幾種
+  PW.MP = [0, 0.05, 0.09, 0.13, 0.17, 0.22]; PW.MA = [0, 0.015, 0.025, 0.035, 0.05, 0.065]; PW.MR = 0.2; PW.MB = 0.1; PW.MZ = 10; PW.MF = 0.5; PW.ME2 = 0.2;   // 每吃一次：技能傷害、輔助加成（依星數）；射程、爆炸範圍；鬆餅每幾顆星多丟 1 發；MF 多貫穿的每一隻傷害剩多少、ME2 多丟的每發傷害比例
+  // ---------- 頭目專屬技能（第 1～10 隻）：先舉手預告 1.4 秒，再放招 ----------
+  PW.BSK = ['蝸牛衝撞', '樹根纏繞', '菇菇大跳', '黏液噴灑', '劇毒孢子', '硬殼防禦', '九尾狐火', '暗影步', '烈焰吐息', '時間停止'];
   PW.EAT = {}; PW.RE.forEach(function (r, i) { if (r.p) PW.EAT[r.p] = i; });
   // 品質：星數門檻與威力。完美（五星）一份＝一星 12 份
   PW.STAR = [0, 40, 62, 80, 93]; PW.POW = [0, 1, 2, 4, 7, 12]; PW.QN = ['', '普通', '不錯', '美味', '極品', '完美'];
@@ -56,26 +59,26 @@
   // ---------- 植物 ----------
   //  g：進化階段圖；d 傷害、cd 間隔、hp、r 射程、b 子彈；kind 決定打法
   PW.PL = {
-    pea: { n: ['豌豆射手', '雙發射手', '機槍射手', '狙擊射手'], c: 100, hp: 110, d: 12, cd: 1.35, b: 'b_pea', kind: 'shot', sk: 'multi', s: '直線射擊，進化後一次射更多發' },
+    pea: { n: ['豌豆射手', '雙發射手', '機槍射手', '狙擊射手'], c: 100, hp: 110, d: 15, cd: 1.35, b: 'b_pea', kind: 'shot', sk: 'multi', s: '直線射擊，進化後一次射更多發' },
     sun: { n: ['太陽花', '雙子太陽花', '堅果太陽花', '超級太陽花'], c: 75, hp: 100, d: 0, cd: 9, kind: 'sun', gv: 14, s: '定時產生金幣，吃得越好給越多' },
     nut: { n: ['堅果牆', '鐵堅果', '高堅果', '橄欖球堅果'], c: 75, hp: 900, d: 0, cd: 1, kind: 'wall', s: '血很厚，擋住怪物；進化後會反彈傷害' },
-    ice: { n: ['寒冰射手', '寒冰大噴菇', '冰毀大噴菇', '終極冰噴菇'], c: 175, hp: 110, d: 11, cd: 1.45, b: 'b_ice', kind: 'shot', slow: 3, sk: 'pierce', s: '打中會減速，進化後穿透' },
-    puff: { n: ['小噴菇', '雙重小噴菇', '機槍小噴菇'], c: 40, hp: 80, d: 9, cd: 1.1, r: 235, b: 'b_puff', kind: 'shot', sk: 'multi', s: '便宜，射程短' },
-    chomp: { n: ['大嘴花', '豌豆大嘴花', '超級大嘴花', '櫻桃大嘴花'], c: 150, hp: 320, d: 130, cd: 5.5, r: 85, kind: 'melee', s: '一口大傷害，要慢慢嚼' },
-    fume: { n: ['大噴菇', '毀滅大噴菇', '憂鬱菇', '火焰憂鬱菇'], c: 200, hp: 130, d: 12, cd: 1.5, r: 250, kind: 'fume', s: '噴霧一次打到範圍內全部怪物' },
-    three: { n: ['三線射手', '暗影三線射手', '三線倭瓜'], c: 275, hp: 130, d: 12, cd: 1.4, b: 'b_pea', kind: 'both', s: '同時攻擊上下兩層' },
+    ice: { n: ['寒冰射手', '寒冰大噴菇', '冰毀大噴菇', '終極冰噴菇'], c: 200, hp: 110, d: 30, cd: 1.45, b: 'b_ice', kind: 'shot', slow: 3, sk: 'pierce', s: '打中會減速，進化後穿透' },
+    puff: { n: ['小噴菇', '雙重小噴菇', '機槍小噴菇'], c: 40, hp: 80, d: 9, cd: 1.1, r: 400, b: 'b_puff', kind: 'shot', sk: 'multi', s: '便宜，射程短' },
+    chomp: { n: ['大嘴花', '豌豆大嘴花', '超級大嘴花', '櫻桃大嘴花'], c: 175, hp: 320, d: 150, cd: 5.5, r: 150, kind: 'melee', s: '一口大傷害，要慢慢嚼' },
+    fume: { n: ['大噴菇', '毀滅大噴菇', '憂鬱菇', '火焰憂鬱菇'], c: 300, hp: 130, d: 38, cd: 1.5, r: 430, kind: 'fume', s: '噴霧一次打到範圍內全部怪物' },
+    three: { n: ['三線射手', '暗影三線射手', '三線倭瓜'], c: 450, hp: 130, d: 69, cd: 1.4, b: 'b_pea', kind: 'both', s: '同時攻擊上下兩層' },
     spike: { n: ['地刺', '地刺王', '火焰地刺王', '黑曜石地刺'], c: 125, hp: 400, d: 14, cd: 0.9, kind: 'spike', s: '鋪在地上，怪物走過去一直受傷，也不會被咬' },
-    scare: { n: ['膽小菇', '膽小大噴菇', '膽小毀滅菇'], c: 125, hp: 90, d: 20, cd: 1.6, b: 'b_puff', kind: 'shot', sk: 'pierce', s: '射程最遠、傷害高，但是很脆弱' },
-    torch: { n: ['火炬樹樁', '精英火炬', '高級火炬', '史詩火炬'], c: 175, hp: 380, d: 0, cd: 1, kind: 'torch', s: '後面的豌豆、櫻桃子彈穿過去變火球，傷害加倍' },
-    cherry: { n: ['櫻桃射手', '雙發櫻桃', '櫻桃機槍', '超級櫻桃射手'], c: 325, hp: 120, d: 20, cd: 1.7, b: 'b_red', kind: 'shot', aoe: 48, sk: 'multi', s: '子彈打中會爆炸，傷到旁邊' },
-    hypno: { n: ['魅惑小噴菇', '魅惑大噴菇', '超級魅惑菇', '魅惑皇帝'], c: 225, hp: 110, d: 10, cd: 2.2, r: 290, b: 'b_love', kind: 'shot', charm: 1, s: '打中有機會讓怪物往回走' },
-    cat: { n: ['香蒲', '寒冰香蒲', '火焰香蒲'], c: 350, hp: 120, d: 13, cd: 1.0, b: 'b_cactus', kind: 'home', s: '自動追蹤兩層的怪物，優先打飛行怪' },
-    bomb: { n: ['櫻桃炸彈'], c: 150, use: 1, d: 260, r: 105, kind: 'bomb', s: '馬上爆炸，炸掉附近一整片' },
+    scare: { n: ['膽小菇', '膽小大噴菇', '膽小毀滅菇'], c: 150, hp: 90, d: 26, cd: 1.6, b: 'b_puff', kind: 'shot', sk: 'pierce', s: '射程最遠、傷害高，但是很脆弱' },
+    torch: { n: ['火炬樹樁', '精英火炬', '高級火炬', '史詩火炬'], c: 225, hp: 380, d: 0, cd: 1, kind: 'torch', s: '後面的豌豆、櫻桃子彈穿過去變火球，傷害加倍' },
+    cherry: { n: ['櫻桃射手', '雙發櫻桃', '櫻桃機槍', '超級櫻桃射手'], c: 600, hp: 120, d: 117, cd: 1.7, b: 'b_red', kind: 'shot', aoe: 70, sk: 'multi', s: '子彈打中會爆炸，傷到旁邊' },
+    hypno: { n: ['魅惑小噴菇', '魅惑大噴菇', '超級魅惑菇', '魅惑皇帝'], c: 350, hp: 110, d: 93, cd: 2.2, r: 480, b: 'b_love', kind: 'shot', charm: 1, s: '打中有機會讓怪物往回走' },
+    cat: { n: ['香蒲', '寒冰香蒲', '火焰香蒲'], c: 750, hp: 120, d: 96, cd: 1.0, b: 'b_cactus', kind: 'home', s: '自動追蹤兩層的怪物，優先打飛行怪' },
+    bomb: { n: ['櫻桃炸彈'], c: 150, use: 1, d: 260, r: 180, kind: 'bomb', s: '馬上爆炸，炸掉附近一整片' },
     jala: { n: ['火爆辣椒'], c: 175, use: 1, d: 220, kind: 'lane', s: '燒光這一層所有怪物' },
     frost: { n: ['寒冰菇'], c: 125, use: 1, d: 30, kind: 'freeze', s: '兩層怪物全部凍住 5 秒' },
-    doom: { n: ['毀滅菇'], c: 350, use: 1, d: 700, r: 230, kind: 'bomb', s: '超大爆炸，這一格 30 秒不能種' },
-    squash: { n: ['倭瓜'], c: 75, use: 1, d: 420, r: 95, kind: 'squash', s: '跳起來壓扁最近的怪物' },
-    mine: { n: ['土豆地雷'], c: 40, use: 1, d: 380, r: 50, kind: 'mine', s: '埋 10 秒後，怪物踩到就爆炸' }
+    doom: { n: ['毀滅菇'], c: 350, use: 1, d: 700, r: 380, kind: 'bomb', s: '超大爆炸，這一格 30 秒不能種' },
+    squash: { n: ['倭瓜'], c: 75, use: 1, d: 420, r: 170, kind: 'squash', s: '跳起來壓扁最近的怪物' },
+    mine: { n: ['土豆地雷'], c: 40, use: 1, d: 380, r: 85, kind: 'mine', s: '埋 10 秒後，怪物踩到就爆炸' }
   };
   PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom'];   // 全部一開始就能種
   PW.EV = [1, 5, 11, 18];   // 進化等級
@@ -94,6 +97,8 @@
   M('8141000', '幽靈維京人', 3.6, 32, 2.4); M('8143000', '冷酷幻影懷錶', 2.6, 42, 2); M('8150000', '蝙蝠魔', 3, 38, 1.8, 1); M('8170000', '塔納托斯', 4, 30, 2.4);
   M('z_norm', '殭屍', 1.4, 20, 1.4); M('z_cone', '路障殭屍', 2.6, 20, 1.4); M('z_bucket', '鐵桶殭屍', 4.4, 20, 1.4); M('z_door', '鐵門殭屍', 3.6, 18, 1.4); M('z_paper', '讀報殭屍', 2, 18, 1.6); M('z_pole', '撐竿跳殭屍', 1.8, 44, 1.3); M('z_foot', '橄欖球殭屍', 5, 40, 2); M('z_drive', '雪橇車殭屍', 4.5, 34, 40); M('z_jack', '舞王殭屍', 3, 26, 1.6); M('z_pea', '豌豆殭屍', 1.8, 20, 1.2); M('z_nut', '堅果殭屍', 5, 18, 1.2);
   PW.TIER = [['snail', 'bluesnail'], ['shroom', 'redsnail', 'bluesnail'], ['stump', '210100', 'mush'], ['pig', 'ribbonpig', '1110101'], ['greenmushroom', '1210103', '2220100', '2300100'], ['2130103', '2110200', '1140100', '2300100'], ['2230101', '2230102', '3230307'], ['2230100', '2230104', '5200000'], ['3000005', '3230400', '3210206'], ['3210100', '3110100', '3210800'], ['3230100', '3230200', '5400000'], ['3230305', '4230101', '3230303'], ['4230105', '4130100', '4230103'], ['4230106', '4230125', '4230104'], ['5130101', '5120500', '5300100'], ['5150001', '5130102', '5130100'], ['6130100', '6230602', '6300000'], ['7130100', '8140200', '6230601', '8140001'], ['7130101', '7130010', '8140001'], ['8141000', '8143000', '8150000', '8170000']];
+  // 原著血量（Mob.wz maxHP；王用挑戰模式與本體的數值）。殭屍不是楓之谷怪物，血量跟著波次算
+  PW.OHP = { 'snail': 8, 'bluesnail': 15, 'shroom': 20, 'redsnail': 40, 'stump': 40, '210100': 50, 'mush': 80, 'pig': 75, 'ribbonpig': 120, '1110101': 250, 'greenmushroom': 250, '1210103': 240, '2220100': 350, '2300100': 300, '2130103': 285, '2110200': 300, '1140100': 330, '2230101': 500, '2230102': 550, '3230307': 800, '2230100': 720, '2230104': 780, '5200000': 600, '3000005': 950, '3230400': 950, '3210206': 1350, '3210100': 1000, '3110100': 1200, '3210800': 1500, '3230100': 1250, '3230200': 1300, '5400000': 1400, '3230305': 1920, '4230101': 1800, '3230303': 1700, '4230105': 2100, '4130100': 2700, '4230103': 2200, '4230106': 2500, '4230125': 2450, '4230104': 3000, '5130101': 4000, '5120500': 4800, '5300100': 4000, '5150001': 4600, '5130102': 4800, '5130100': 3200, '6130100': 6000, '6230602': 7500, '6300000': 11000, '7130100': 15000, '8140200': 15000, '6230601': 13000, '8140001': 27000, '7130101': 18000, '7130010': 32000, '8141000': 50000, '8143000': 60000, '8150000': 100000, '8170000': 70000, '9500337': 2000, '9500338': 7000, 'mushmom': 20000, 'kingslime': 8000, '6300005': 35000, '9500342': 25000, '9500348': 89000, '9500343': 125000, '9500359': 3700000, '9500362': 23000000 };
   PW.ZB = [['z_norm'], ['z_norm', 'z_cone'], ['z_norm', 'z_cone', 'z_pole'], ['z_cone', 'z_paper', 'z_pea'], ['z_bucket', 'z_pole', 'z_pea'], ['z_door', 'z_paper', 'z_nut'], ['z_bucket', 'z_foot', 'z_jack'], ['z_nut', 'z_foot', 'z_drive'], ['z_jack', 'z_drive', 'z_door'], ['z_foot', 'z_drive', 'z_jack', 'z_nut']];
   PW.BOSS = [['9500337', '紅蝸牛王'], ['9500338', '樹妖王'], ['mushmom', '菇菇王'], ['kingslime', '超級綠水靈'], ['6300005', '殭屍菇菇王'], ['9500342', '螃蟹王'], ['9500348', '九尾狐'], ['9500343', '阿里沙'], ['9500359', '馬農'], ['9500362', '帕普拉圖斯']];
 })(typeof window !== 'undefined' ? window : globalThis);
