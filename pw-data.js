@@ -3,11 +3,11 @@
 // ==========================================================================
 (function (root) {
   var PW = root.PW = root.PW || {};
-  // ---------- 地圖：整張一個畫面看完。左 1/3 廚房（三層）、中 1/3 植物（兩層）、右 1/3 怪物進攻區；廚房一、二樓直接走得到植物區 ----------
-  PW.W = 1300; PW.H = 400; PW.FL = { 3: 128, 2: 250, 1: 384 }; PW.KX = 433; PW.LEAK = 446; PW.NS = 8;   // NS＝每層幾格植物
+  // ---------- 地圖：整張一個畫面看完。左邊廚房三層（46%）、中間植物兩層（30%）、右邊怪物進攻區（24%）；廚房一、二樓直接走得到植物區 ----------
+  PW.W = 1300; PW.H = 388; PW.FL = { 3: 120, 2: 240, 1: 372 }; PW.KX = 600; PW.LEAK = 611; PW.NS = 10;   // NS＝每層幾格植物
   PW.LANE = [2, 1];   // 0＝第二層、1＝第一層
-  PW.SX = function (i) { return 496 + (i % PW.NS) * 48; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
-  PW.ROPES = [{ x: 217, a: 3, b: 1, k: 'rope' }, { x: 454, a: 2, b: 1, k: 'ladder' }];
+  PW.SX = function (i) { return 650 + (i % PW.NS) * 35.5; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
+  PW.ROPES = [{ x: 404, a: 3, b: 2, k: 'rope' }, { x: 184, a: 2, b: 1, k: 'rope' }, { x: 618, a: 2, b: 1, k: 'ladder' }];
   // ---------- 食材 ----------
   PW.ING = {
     egg: ['雞蛋', 'egg'], eggK: ['煎蛋', 'eggCooked'], ban: ['香蕉', 'banana'], milk: ['牛奶', 'cartonSmall'], tom: ['番茄', 'tomato'], tomC: ['番茄片', 'tomatoSlice'], cab: ['高麗菜', 'cabbage'], cabC: ['菜絲', 'cabbage', 1],
@@ -37,21 +37,19 @@
     { n: '草莓聖代', i: 'sundae', c: ['smilk', 'ban'], tr: 2, ty: 'spd' }, { n: '培根蛋早餐', i: 'plateDinner', c: ['bacK', 'eggK'], tr: 2, ty: 'crit' }, { n: '潛艇堡', i: 'sub', c: ['bag', 'cabC', 'tomC', 'chzC'], tr: 3, ty: 'hp' }, { n: '墨西哥塔可', i: 'taco', c: ['meatK', 'cabC', 'tomC'], tr: 3, ty: 'atk' }, { n: '草莓鬆餅', i: 'pancakes', c: ['pcake', 'str'], tr: 3, ty: 'skl' }];
   // ---------- 玩家投擲（楓之谷技能的投射物）。base＝沒吃東西時丟飛刀；吃了主食換成另一種投擲技能，輔助料理是加成。遊戲裡不說明，讓玩家自己摸索 ----------
   //  m 倍率、k 投射物、h 命中特效、u 音效、n 發數、pc 穿透、a 爆炸範圍、sl 減速、kb 撞退、ch 魅惑、gold 掉錢、r 射程
-  PW.ME = { base: { m: 1, k: 't_star', h: 'h_star', u: 'u_star', kb: 5 }, puff: { m: 0.75, k: 't_two', h: 'h_star', u: 'u_star', n: 2 }, sun: { m: 1, k: 't_coin', h: 'h_coin', u: 'u_star', gold: 1 }, nut: { m: 1, k: 'b_nut', h: 'h_nut', u: 'h_gun', kb: 34, shield: 1 }, pea: { m: 0.6, k: 't_arrow', h: 'h_arrow', u: 'u_bomb', n: 3 },
-    spike: { m: 0.95, k: 't_mine', h: 'h_mine', u: 'u_star', a: 70, sl: 1.5 }, scare: { m: 1.1, k: 't_big', h: 'h_big', u: 'u_star', pc: 4 }, chomp: { m: 3, k: 't_magic', h: 'h_magic', u: 'u_holy', r: 420 }, ice: { m: 1.1, k: 'b_ice', h: 'h_ice', u: 'u_holy', sl: 3, pc: 1 }, torch: { m: 1.5, k: 't_fire', h: 'h_fire', u: 'u_fire', a: 60 },
-    fume: { m: 1.15, k: 't_poison', h: 'h_poison', u: 'u_poison', a: 115, sl: 1 }, hypno: { m: 1, k: 'b_love', h: 'h_love', u: 'u_holy', ch: 0.55 }, three: { m: 1.5, k: 't_holy', h: 'h_holy', u: 'u_holy', both: 1 }, cherry: { m: 2.1, k: 't_bomb', h: 'h_bomb', u: 'u_bomb', a: 85 }, cat: { m: 1.3, k: 't_egg', h: 'h_egg', u: 'h_gun', n: 2, home: 1 } };
-  PW.MP = [0, 1.3, 1.6, 2.2, 3.2, 5]; PW.MT = [0, 20, 25, 32, 42, 60]; PW.MA = [0, 0.1, 0.2, 0.4, 0.7, 1.2];   // 各星數：攻擊倍率、秒數、加成大小
+  PW.ME = { base: { m: 1, k: 't_star', h: 'h_star', u: 'u_star', kb: 5 }, puff: { m: 0.62, k: 't_two', h: 'h_star', u: 'u_star', n: 2 }, sun: { m: 1, k: 't_coin', h: 'h_coin', u: 'u_star', gold: 1 }, nut: { m: 0.95, k: 'b_nut', h: 'h_nut', u: 'h_gun', kb: 34, shield: 1 }, pea: { m: 0.42, k: 't_arrow', h: 'h_arrow', u: 'u_bomb', n: 3 },
+    spike: { m: 0.8, k: 't_mine', h: 'h_mine', u: 'u_star', a: 70, sl: 1.5 }, scare: { m: 0.85, k: 't_big', h: 'h_big', u: 'u_star', pc: 4 }, chomp: { m: 1.7, k: 't_magic', h: 'h_magic', u: 'u_holy', r: 300 }, ice: { m: 0.95, k: 'b_ice', h: 'h_ice', u: 'u_holy', sl: 3, pc: 1 }, torch: { m: 1.05, k: 't_fire', h: 'h_fire', u: 'u_fire', a: 60 },
+    fume: { m: 0.8, k: 't_poison', h: 'h_poison', u: 'u_poison', a: 115, sl: 1 }, hypno: { m: 1, k: 'b_love', h: 'h_love', u: 'u_holy', ch: 0.55 }, three: { m: 0.85, k: 't_holy', h: 'h_holy', u: 'u_holy', both: 1 }, cherry: { m: 1.15, k: 't_bomb', h: 'h_bomb', u: 'u_bomb', a: 85 }, cat: { m: 0.62, k: 't_egg', h: 'h_egg', u: 'h_gun', n: 2, home: 1 } };
+  PW.MP = [0, 1.05, 1.12, 1.22, 1.33, 1.45]; PW.MA = [0, 0.04, 0.07, 0.12, 0.17, 0.22]; PW.MZ = [0, 0, 0, 1, 1, 2];   // 各星數：攻擊倍率、加成大小、多丟幾發。吃了就一直有效，沒有時間限制
   PW.EAT = {}; PW.RE.forEach(function (r, i) { if (r.p) PW.EAT[r.p] = i; });
   // 品質：星數門檻與威力。完美（五星）一份＝一星 12 份
   PW.STAR = [0, 40, 62, 80, 93]; PW.POW = [0, 1, 2, 4, 7, 12]; PW.QN = ['', '普通', '不錯', '美味', '極品', '完美'];
   PW.starOf = function (q) { var s = 1; for (var i = 1; i < 5; i++) if (q >= PW.STAR[i]) s = i + 1; return s; };
-  // ---------- 廚房配置：食材收進三個櫃子（按「拿」會打開），每層 8 個位置，中間是繩子 ----------
-  PW.PAN = { veg: ['蔬果櫃', ['tom', 'cab', 'oni', 'mus', 'pap', 'ban', 'str']], cold: ['冰箱', ['egg', 'milk', 'chz', 'bac', 'meat', 'sau', 'fish', 'tur']], dry: ['乾貨櫃', ['bread', 'bun', 'bag', 'rice', 'flour']] };
+  // ---------- 廚房配置：20 個食材箱，三樓 14 個、二樓 6 個 ----------
   var ST = PW.ST = []; function add(t, x, f, k) { ST.push({ i: ST.length, t: t, x: x, f: f, k: k }); }
-  var X8 = [28, 76, 124, 172, 262, 310, 358, 406];
-  [['pantry', 'veg'], ['pantry', 'cold'], ['pantry', 'dry'], ['trash'], ['board'], ['board'], ['board'], ['blend']].forEach(function (a, i) { add(a[0], X8[i], 3, a[1]); });
-  ['oven', 'oven', 'pot', 'pot', 'pan', 'pan', 'pan', 'plates'].forEach(function (t, i) { add(t, X8[i], 2); });
-  ['trash', 'blend', 'counter', 'season'].forEach(function (t, i) { add(t, X8[i], 1); }); [256, 294, 332, 370, 408].forEach(function (x) { add('pass', x, 1); });
+  ['egg', 'tom', 'cab', 'ban', 'milk', 'bread', 'chz', 'bac', 'str', 'mus', 'oni', 'bun', 'meat', 'rice'].forEach(function (k, i) { add('crate', 16 + i * 27.5, 3, k); }); [440, 484, 528].forEach(function (x) { add('board', x, 3); }); add('blend', 573, 3);
+  ['fish', 'flour', 'bag', 'sau', 'tur', 'pap'].forEach(function (k, i) { add('crate', 16 + i * 27.5, 2, k); }); [['oven', 222], ['oven', 266], ['pot', 310], ['pot', 354], ['pan', 444], ['pan', 488], ['pan', 532], ['plates', 575]].forEach(function (a) { add(a[0], a[1], 2); });
+  [['trash', 22], ['blend', 66], ['counter', 110], ['counter', 154], ['season', 222], ['counter', 266], ['counter', 310], ['counter', 354]].forEach(function (a) { add(a[0], a[1], 1); }); [424, 461, 498, 535, 572].forEach(function (x) { add('pass', x, 1); });
   // 每樣東西是怎麼來的、一份料理的食材費
   PW.SRC = (function () { var o = {}; Object.keys(PW.CUT).forEach(function (a) { o[PW.CUT[a]] = [a]; }); Object.keys(PW.DEV).forEach(function (d) { PW.DEV[d].make.forEach(function (m) { o[m[1]] = m[0]; }); }); return o; })();
   PW.raws = function (k) { return PW.SRC[k] ? [].concat.apply([], PW.SRC[k].map(PW.raws)) : [k]; }; PW.RE.forEach(function (r) { r.co = [].concat.apply([], r.c.map(PW.raws)).reduce(function (a, k) { return a + PW.PR[k]; }, 0); });

@@ -9,7 +9,7 @@
 // ==========================================================================
 (function () {
   var MW = window.MW = window.MW || {};
-  var APP = 'chen-plantwar-v3', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
+  var APP = 'chen-plantwar-v4', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
   var RELAY_GAP = { ps: 150, sf: 200 };   // 走轉送時的最短間隔（毫秒）：位置、怪物狀態不用每 0.08 秒送一次
