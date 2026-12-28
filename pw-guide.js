@@ -41,6 +41,7 @@
       for (j = 0; j < left.length; j++) { i = made(S, me, left[j]); if (i != null) return T(i, '把' + nm(left[j]) + '裝進盤子', 'grab'); i = cooking(S, me, left[j]); if (i != null) return heat(S, i, left[j], 1); } for (j = 0; j < left.length; j++) if (!PW.SRC[left[j]]) return crate(S, left[j]); return put(S, me, '材料還沒好，盤子先放檯子'); }
     if (h && h.k === 'burnt') return trash(S, me, '燒焦了，丟掉重來');
     if (h) { var all = [], own = null; (function walk(L, par) { L.forEach(function (x) { all.push(x); if (x === h.k && own == null) own = par || 1; if (PW.SRC[x]) walk(PW.SRC[x], x); }); })(R.c, null); if (own == null) return h.q == null && PW.PR[h.k] ? T(PW.ST.filter(function (D) { return D.k === h.k && D.t === 'crate'; })[0].i, '這道菜用不到，放回箱子', 'grab') : trash(S, me, '這道菜用不到，丟掉');
+      if (own === 1 && h.z) return put(S, me, '多拿的先放到檯子');
       if (own === 1) return R.c.length === 1 || PW.SRC[h.k] ? T(st(S, me, function (D) { return D.t === 'plates'; }), '拿去裝盤，按「放下」', 'grab') : put(S, me, '先放到檯子');
       if (PW.CUT[h.k] === own) { i = st(S, me, function (D, s) { return D.t === 'board' && !s.it; }); return i == null ? put(S, me, '砧板滿了，先放檯子') : T(i, '放到砧板上', 'grab'); }
       var dv = devOf(own); i = st(S, me, function (D, s) { return D.t === dv[0] && s.c.length && PW.devState(D.t, s) === 1; }); if (i == null) i = st(S, me, function (D, s) { return D.t === dv[0] && !s.c.length; }); return i == null ? put(S, me, '先放到檯子') : T(i, '放進' + PW.DEV[dv[0]].n, 'grab'); }
