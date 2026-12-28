@@ -7,14 +7,12 @@
   function ev(S, k, o) { S.ev.push(Object.assign({ k: k }, o || {})); }
   PW.EMPTY = 'e';
   // ---------- 開局 ----------
-  PW.create = function () { var S = { t: 0, w: 1, ph: 'prep', pt: 60, gold: 300, hp: 20, m: [], pl: [], st: [], sq: [], b: [], id: 1, ul: [6, 6], bl: {}, ev: [], np: 1, sc: { k: 0, d: 0, p: 0, g: 0 }, ck: 1 }; for (var i = 0; i < 20; i++) S.pl.push(null); STs.forEach(function (s) { S.st.push(s.t === 'pan' || s.t === 'pot' || s.t === 'oven' || s.t === 'blend' ? { c: [], p: 0, a: [] } : { it: null }); }); return S; };
+  PW.create = function () { var S = { t: 0, w: 1, ph: 'prep', pt: 60, rid: Math.random().toString(36).slice(2, 9), gold: 500, hp: 20, m: [], pl: [], st: [], sq: [], b: [], id: 1, ul: [6, 6], bl: {}, ev: [], np: 1, sc: { k: 0, d: 0, p: 0, g: 0 } }; for (var i = 0; i < 20; i++) S.pl.push(null); STs.forEach(function (s) { S.st.push(s.t === 'pan' || s.t === 'pot' || s.t === 'oven' || s.t === 'blend' ? { c: [], p: 0, a: [] } : { it: null }); }); return S; };
   // ---------- 食物 ----------
   function sub(a, b) { var c = b.slice(); return a.every(function (x) { var i = c.indexOf(x); if (i < 0) return false; c.splice(i, 1); return true; }); }
   function same(a, b) { return a.length === b.length && sub(a, b); }
-  PW.open = function (S) { return PW.RE.filter(function (r) { return r.u < S.w; }); }; function ropen(S, r) { return r.u < S.w; }
-  PW.isIng = function (S, k) { return PW.IU[k] != null && PW.IU[k] < S.w; };
-  function fits(S, c) { return PW.RE.some(function (r) { return ropen(S, r) && sub(c, r.c); }); }
-  PW.recOf = function (S, c) { for (var i = 0; i < PW.RE.length; i++) if (ropen(S, PW.RE[i]) && same(c, PW.RE[i].c)) return i; return -1; };
+  function fits(S, c) { return PW.RE.some(function (r) { return sub(c, r.c); }); }
+  PW.recOf = function (S, c) { for (var i = 0; i < PW.RE.length; i++) if (same(c, PW.RE[i].c)) return i; return -1; };
   function toPlate(S, pl, f) { if (!pl || !pl.p || f.k === 'burnt') return false; var c = pl.c.map(function (x) { return x.k; }).concat([f.k]); if (!fits(S, c)) return false; pl.c.push(f); return true; }
   function devFor(d, ks) { var D = PW.DEV[d]; for (var i = 0; i < D.make.length; i++) if (same(ks, D.make[i][0])) return D.make[i][1]; return null; }
   function devFits(S, d, ks) { return PW.DEV[d].make.some(function (m) { return sub(ks, m[0]) && fits(S, [m[1]]); }); }
@@ -31,7 +29,7 @@
     var h = c.hold, r = false, k = 'put'; if (!tg) return false;
     if (tg.t === 'slot') { if (h && h.d != null) return PW.feed(S, c, tg.i); return false; }
     var D = STs[tg.i], s = S.st[tg.i], t = D.t;
-    if (t === 'crate') { if (!PW.isIng(S, D.k)) return false; if (!h) { c.hold = { k: D.k, q: null }; r = true; k = 'crate'; } else if (h.k === D.k) { c.hold = null; r = true; } else if (h.p && toPlate(S, h, { k: D.k, q: null })) { r = true; k = 'crate'; } }
+    if (t === 'crate') { var pr = PW.PR[D.k]; if (h && h.k === D.k) { c.hold = null; S.gold += pr; r = true; } else if (!h || h.p) { if (S.gold < pr) { ev(S, 'poor', { c: c.id, s: tg.i }); return false; } if (!h) { c.hold = { k: D.k, q: null }; r = true; } else if (toPlate(S, h, { k: D.k, q: null })) r = true; if (r) { S.gold -= pr; k = 'crate'; } } }
     else if (t === 'trash') { if (h) { if (h.p && h.c.length) { h.c = []; h.s = null; } else c.hold = null; r = true; k = 'trash'; } }
     else if (t === 'plates') { if (!h) { c.hold = { p: 1, c: [], s: null }; r = true; k = 'plate'; } else if (h.k && h.k !== 'burnt') { var np = { p: 1, c: [], s: null }; if (toPlate(S, np, h)) { c.hold = np; r = true; k = 'plate'; } } else if (h.p && !h.c.length) { c.hold = null; r = true; k = 'plate'; } }
     else if (t === 'season') return false;
@@ -54,28 +52,34 @@
   // ---------- 植物的能力 ----------
   PW.stage = function (p) { var P = PW.PL[p.k], s = 0; PW.EV.forEach(function (l, i) { if (p.lv >= l && i < P.n.length) s = i; }); return s; };
   var SM = [1, 1.35, 1.8, 2.5];
-  PW.stat = function (p) { var P = PW.PL[p.k], s = PW.stage(p), b = p.bf; return { s: s, d: P.d * SM[s] * (1 + 0.05 * (p.lv - 1)) * (1 + 0.035 * p.n + 0.05 * b.atk), cd: P.cd / (1 + Math.min(1.8, 0.022 * b.spd)), hp: P.hp * SM[s] * (1 + 0.06 * (p.lv - 1)) * (1 + 0.02 * p.n + 0.09 * b.hp), cr: Math.min(0.75, 0.04 + 0.007 * b.crit), sk: b.skl, r: (P.r || 0) * (1 + 0.08 * s) }; };
-  PW.MAXEAT = 3;
-  PW.feed = function (S, c, i) { var p = S.pl[i], h = c.hold; if (!p || !h || h.d == null || PW.PL[p.k].use) return false; if (p.ate >= PW.MAXEAT) { ev(S, 'full', { c: c.id, i: i }); return false; }
-    var R = PW.RE[h.d], v = PW.POW[h.st] * PW.TR[R.tr] * (c.cl === 'farm' ? 1.15 : 1), ol = p.lv, os = PW.stage(p), T = PW.stat(p), hr = p.hp / T.hp; p.ate++; p.n = R2(p.n + v); if (R.ty === 'all') ['atk', 'spd', 'hp', 'crit', 'skl'].forEach(function (k) { p.bf[k] = R2(p.bf[k] + v * 0.55); }); else p.bf[R.ty] = R2(p.bf[R.ty] + v); p.lv = PW.lvOf(p.n); T = PW.stat(p); p.hp = Math.min(T.hp, T.hp * (hr + (R.ty === 'hp' || R.ty === 'all' ? 0.6 : 0.2))); c.hold = null;
-    ev(S, 'feed', { c: c.id, i: i, d: h.d, st: h.st, v: R2(v), lv: p.lv, up: p.lv > ol ? 1 : 0, ev: T.s > os ? 1 : 0 }); return true; };
+  PW.stat = function (p) { var P = PW.PL[p.k], s = PW.stage(p), b = p.bf; return { s: s, d: P.d * SM[s] * (1 + 0.05 * (p.lv - 1)) * (1 + PW.NG * p.n) * (1 + 0.025 * b.atk), cd: P.cd / (1 + 0.022 * b.spd), hp: P.hp * SM[s] * (1 + 0.06 * (p.lv - 1)) * (1 + (p.k === 'nut' ? 0.05 : 0.025) * p.n) * (1 + 0.05 * b.hp), cr: Math.min(0.75, 0.04 + 0.008 * b.crit), sk: b.skl, r: (P.r || 0) * (1 + 0.08 * s) }; };
+  // 主食：只有那一種植物吃，不限份數，永久變強。輔助料理：每種植物都能吃，一株總共 5 份，吃滿後星數更高的會換掉最差的一份
+  PW.MAXBUF = 5;
+  PW.bfOf = function (z) { var b = { atk: 0, spd: 0, hp: 0, crit: 0, skl: 0 }; z.forEach(function (x) { b[PW.RE[x[0]].ty] += x[2]; }); return b; };
+  // 能不能吃：0 可以、1 不是牠的主食、3 輔助料理吃滿
+  PW.canEat = function (p, d, st) { if (!p || PW.PL[p.k].use) return 1; var R = PW.RE[d]; if (R.p) return R.p !== p.k ? 1 : 0; return p.bz.length < PW.MAXBUF || p.bz.some(function (x) { return x[1] < st; }) ? 0 : 3; };
+  PW.give = function (p, d, st, k) { var R = PW.RE[d], v = R2(PW.POW[st] * (R.p ? PW.TR[R.tr] : 1) * (k || 1)); if (R.p) { p.ate++; p.n = R2(p.n + v); p.lv = PW.lvOf(p.n); } else { p.bz = p.bz.slice(); if (p.bz.length >= PW.MAXBUF) { var w = 0; p.bz.forEach(function (x, i) { if (x[1] < p.bz[w][1]) w = i; }); p.bz.splice(w, 1); } p.bz.push([d, st, v]); p.bf = PW.bfOf(p.bz); } return v; };
+  PW.feed = function (S, c, i) { var p = S.pl[i], h = c.hold; if (!p || !h || h.d == null || PW.PL[p.k].use) return false; var no = PW.canEat(p, h.d, h.st); if (no) { ev(S, 'full', { c: c.id, i: i, w: no, d: h.d }); return false; }
+    var R = PW.RE[h.d], ol = p.lv, os = PW.stage(p), hr = p.hp / PW.stat(p).hp, v = PW.give(p, h.d, h.st, c.cl === 'farm' ? 1.15 : 1), T = PW.stat(p); p.hp = Math.min(T.hp, T.hp * (hr + (R.ty === 'hp' ? 0.6 : 0.2))); c.hold = null;
+    ev(S, 'feed', { c: c.id, i: i, d: h.d, st: h.st, v: v, lv: p.lv, up: p.lv > ol ? 1 : 0, ev: T.s > os ? 1 : 0 }); return true; };
   // ---------- 種植、鏟掉、開格子 ----------
   PW.nOf = function (S, k) { return S.pl.filter(function (p) { return p && p.k === k; }).length; };
   PW.cost = function (S, k) { var P = PW.PL[k]; return P.use ? Math.round(P.c * (1 + 0.035 * (S.w - 1)) / 5) * 5 : Math.round(P.c * Math.pow(1.22, PW.nOf(S, k)) / 5) * 5; };
   PW.slotCost = function (S, ln) { var n = S.ul[ln]; return n >= 10 ? null : [0, 0, 0, 0, 0, 0, 200, 450, 900, 1600][n]; };
   PW.canSlot = function (S, i) { return i % 10 < S.ul[PW.SL(i)] && !(S.bl[i] > S.t); };
-  PW.plant = function (S, c, i, k) { var P = PW.PL[k], co; if (!P || S.pl[i] || !PW.canSlot(S, i) || PW.PU[k] >= S.w && PW.PU[k] > 0) return false; co = PW.cost(S, k); if (S.gold < co) return false; S.gold -= co; var p = S.pl[i] = { k: k, n: 0, lv: 1, bf: { atk: 0, spd: 0, hp: 0, crit: 0, skl: 0 }, hp: P.hp || 100, cd: P.use ? (P.kind === 'mine' ? 10 : 1.1) : Math.min(1.5, P.cd * 0.5), ate: 0, f: 0, iv: co }; ev(S, 'plant', { c: c && c.id, i: i, p: k }); return true; };
+  PW.plant = function (S, c, i, k) { var P = PW.PL[k], co; if (!P || S.pl[i] || !PW.canSlot(S, i)) return false; co = PW.cost(S, k); if (S.gold < co) return false; S.gold -= co; var p = S.pl[i] = { k: k, n: 0, lv: 1, bz: [], bf: PW.bfOf([]), hp: P.hp || 100, cd: P.use ? (P.kind === 'mine' ? 10 : 1.1) : Math.min(1.5, P.cd * 0.5), ate: 0, f: 0, iv: co }; ev(S, 'plant', { c: c && c.id, i: i, p: k }); return true; };
   PW.dig = function (S, c, i) { var p = S.pl[i]; if (!p) return false; var g = Math.round(p.iv * 0.5); S.gold += g; S.pl[i] = null; ev(S, 'dig', { c: c && c.id, i: i, g: g }); return true; };
   PW.buySlot = function (S, c, ln) { var co = PW.slotCost(S, ln); if (co == null || S.gold < co) return false; S.gold -= co; S.ul[ln]++; ev(S, 'slot', { ln: ln }); return true; };
   // ---------- 波次 ----------
+  PW.HG = 1.28; PW.H2 = 1.165; PW.AG = 1.15; PW.A2 = 1.1; PW.NG = 0.07;   /* 怪物血量、攻擊每階成長；主食每 1 點威力加多少傷害 */
   PW.tier = function (w) { return Math.min(19, Math.floor((w - 1) / 5)); };
-  PW.mhp = function (w) { var t = PW.tier(w); return 34 * Math.pow(1.262, t) * (1 + 0.035 * ((w - 1) % 5)) * (w > 10 ? 1.12 : 1); }; PW.matk = function (w) { return 9 * Math.pow(1.17, PW.tier(w)); }; PW.mgold = function (w) { return 7 * Math.pow(1.085, PW.tier(w)); };
-  PW.waveList = function (w, np) { var t = PW.tier(w), L = [], T = PW.TIER[t], n = Math.round((3 + t * 0.95 + ((w - 1) % 5) * 0.7 + (w > 10 ? 2 : 0)) * (1 + 0.55 * (np - 1))), i, D = Math.max(16, 24 - t * 0.3), boss = w % 10 === 0, zb = w % 10 === 5; if (boss) n = Math.round(n * 1.7); if (zb) n = Math.max(3, Math.round(n * 0.75)); var Z = PW.ZB[Math.min(9, Math.floor(w / 10))];
+  PW.mhp = function (w) { var t = PW.tier(w); return 34 * Math.pow(PW.HG, Math.min(t, 7)) * Math.pow(PW.H2, Math.max(0, t - 7)) * (1 + 0.035 * ((w - 1) % 5)) * (w > 10 ? 1.12 : 1); }; PW.matk = function (w) { var t = PW.tier(w); return 9 * Math.pow(PW.AG, Math.min(t, 7)) * Math.pow(PW.A2, Math.max(0, t - 7)); }; PW.mgold = function (w) { return 7 * Math.pow(1.085, PW.tier(w)); };
+  PW.waveList = function (w, np) { var t = PW.tier(w), L = [], T = PW.TIER[t], n = Math.round((3 + t * 0.95 + ((w - 1) % 5) * 0.7 + (w > 10 ? 2 : 0)) * (1 + 0.55 * (np - 1))), i, D = Math.max(16, 24 - t * 0.3), boss = w % 10 === 0, zb = w % 10 === 5; if (boss) n = Math.round(n * 1.7); if (zb) n = Math.max(3, Math.round(n * 0.75)); n *= 2;   /* 小怪數量兩倍，頭目還是一隻 */ var Z = PW.ZB[Math.min(9, Math.floor(w / 10))];
     for (i = 0; i < n; i++) { var k = (zb ? Z : T)[Math.floor(Math.random() * (zb ? Z : T).length)]; L.push([R2(1 + D * i / n + Math.random() * 1.2), k, Math.random() < 0.5 ? 0 : 1]); }
     for (i = 2; i < L.length; i++) if (L[i][2] === L[i - 1][2] && L[i][2] === L[i - 2][2]) L[i][2] = 1 - L[i][2];   // 不會連續三隻同一層
     if (boss) L.push([6, 'B' + (w / 10 - 1), Math.random() < 0.5 ? 0 : 1]); return L.sort(function (a, b) { return a[0] - b[0]; }); };
   function spawn(S, k, ln, x, w, sc) { var B = k[0] === 'B' ? PW.BOSS[+k.slice(1)] : null, M = B ? null : PW.MOB[k], h = PW.mhp(w) * (B ? 15 + PW.tier(w) * 0.9 : M.h) * (B ? 1 + 0.6 * (S.np - 1) : 1 + 0.35 * (S.np - 1)) * (sc || 1), m = { i: S.id++, k: B ? B[0] : k, ln: ln, x: x == null ? 1530 + Math.random() * 30 : x, hp: h, mh: h, sp: (B ? 13 : M.s) * (0.92 + Math.random() * 0.16), at: PW.matk(w) * (B ? 5 : M.a), fl: M ? M.f : 0, cd: 0, st: 'w', g: PW.mgold(w) * (B ? 14 : 0.6 + M.h * 0.4), w: w }; if (B) { m.B = +k.slice(1) + 1; m.ab = 7; ev(S, 'bossin', { n: B[1] }); } if (k === 'z_pole') m.jp = 1; S.m.push(m); return m; }
-  function startWave(S) { S.ph = 'wave'; S.pt = 0; S.sq = PW.waveList(S.w, S.np); S.pl.forEach(function (p) { if (p) p.ate = 0; }); ev(S, 'wave', { w: S.w }); }
+  function startWave(S) { S.ph = 'wave'; S.pt = 0; S.sq = PW.waveList(S.w, S.np); ev(S, 'wave', { w: S.w }); }
   // ---------- 傷害 ----------
   function hurt(S, m, d, p, o) { if (m.hp <= 0) return; o = o || {}; var T = o.T, cr = T && Math.random() < T.cr; if (cr) d *= 2.2; if (!S.cli) m.hp -= d; if (o.slow) m.sl = Math.max(m.sl || 0, o.slow * (m.B ? 0.4 : 1)); if (o.fz) m.fz = Math.max(m.fz || 0, m.B ? o.fz * 0.3 : o.fz); if (o.charm && !m.B && Math.random() < o.charm) m.cf = Math.max(m.cf || 0, 1.6); if (S.dm.length < 14) S.dm.push([m.i, Math.round(d), cr ? 1 : 0]); if (S.cli) return;
     if (m.k === 'z_paper' && !m.rg && m.hp < m.mh * 0.5) { m.rg = 1; m.sp *= 2.4; ev(S, 'paper', {}); }
@@ -88,7 +92,7 @@
   // ---------- 植物每一格 ----------
   function plants(S, dt) { S.pl.forEach(function (p, i) { if (!p) return; var P = PW.PL[p.k], T, x = PW.SX(i), ln = PW.SL(i), m, j; p.cd -= dt;
     if (P.use) { if (p.cd > 0 || S.cli) return; use(S, i, p, P, x, ln); return; } if (p.cd > 0) return; T = PW.stat(p);
-    if (P.kind === 'sun') { p.cd = T.cd; if (S.cli) return; var g = Math.round(P.gv * (1 + 0.55 * T.s) * (1 + 0.012 * p.n + 0.012 * p.bf.atk + 0.02 * T.sk)); S.gold += g; S.sc.g += g; p.f++; ev(S, 'sun', { i: i, g: g }); return; }
+    if (P.kind === 'sun') { p.cd = T.cd; if (S.cli) return; var g = Math.round(P.gv * (1 + 0.55 * T.s) * (1 + 0.016 * p.n + 0.012 * p.bf.atk + 0.02 * T.sk)); S.gold += g; S.sc.g += g; p.f++; ev(S, 'sun', { i: i, g: g }); return; }
     if (P.kind === 'wall') { p.cd = 1; p.hp = Math.min(T.hp, p.hp + T.hp * (0.004 + 0.0002 * T.sk)); return; } if (P.kind === 'torch') { p.cd = 1; return; }
     if (P.kind === 'spike') { var n = 0; area(S, ln, x - 34, x + 40, function (q) { if (q.fl) return; n++; hurt(S, q, T.d, p, { T: T, slow: T.s === 0 ? 0 : 0.6 }); if (q.k === 'z_drive' && q.hp > 0) hurt(S, q, q.mh * 0.3, p, {}); }); if (n) { p.cd = T.cd; p.f++; p.sa = S.t; } else p.cd = 0.15; return; }
     if (P.kind === 'fume') { m = first(S, ln, x - 10, x + T.r); if (!m) { p.cd = 0.12; return; } p.cd = T.cd; p.f++; p.sa = S.t; area(S, ln, x - 10, x + T.r, function (q) { hurt(S, q, T.d * (1 + 0.01 * T.sk), p, { T: T }); }); return; }
@@ -114,8 +118,8 @@
       if (b >= 0 && m.jp) { m.jp = 0; m.x = PW.SX(b) - 34; m.sp *= 0.55; ev(S, 'jump', { m: m.i }); return; }
       if (b >= 0) { m.st = 'e'; if (m.cd <= 0) { m.cd = m.B ? 1.6 : m.k === 'z_foot' ? 0.6 : 1; bitten(S, b, m.at * (m.sl > 0 ? 0.7 : 1), m); ev(S, 'bite', { m: m.i, i: b, b: m.B || 0 }); if (m.B) for (var j = 1; j < 3; j++) if (S.pl[b - j] && PW.SL(b - j) === m.ln) bitten(S, b - j, m.at * 0.4, null); } if (m.k === 'z_pea' && m.x - PW.SX(b) > 60) m.x -= v * 0.5 * dt; }
       else { m.st = 'w'; m.x -= v * dt; }
-      if (m.B) { m.ab -= dt; if (m.ab <= 0) { m.ab = Math.max(6, 11 - m.B * 0.4); var z = Math.random(); if (z < 0.5) { for (j = 0; j < 2 + Math.floor(m.B / 3); j++) spawn(S, PW.TIER[PW.tier(S.w)][j % 2], j % 2 ? 1 - m.ln : m.ln, m.x + 30 + j * 24, S.w, 0.6); ev(S, 'bossa', { m: m.i, a: 'call' }); } else { S.pl.forEach(function (p, i) { if (p && PW.SL(i) === m.ln && Math.abs(PW.SX(i) - m.x) < 330) bitten(S, i, m.at * 0.8, null); }); ev(S, 'bossa', { m: m.i, a: 'slam', x: Math.round(m.x), ln: m.ln }); } } }
-      if (m.k === 'z_jack') { m.ab = (m.ab == null ? 4 : m.ab) - dt; if (m.ab <= 0 && m.x < 1350) { m.ab = 12; [0, 1].forEach(function (j) { spawn(S, 'z_norm', j ? 1 - m.ln : m.ln, m.x + (j ? 0 : -40), S.w, 0.5); }); ev(S, 'dance', { m: m.i }); } }
+      if (m.B) { m.ab -= dt; if (m.ab <= 0) { m.ab = Math.max(6, 11 - m.B * 0.4); var z = Math.random(); if (z < 0.5) { for (j = 0; j < 2 * (2 + Math.floor(m.B / 3)); j++) spawn(S, PW.TIER[PW.tier(S.w)][j % 2], j % 2 ? 1 - m.ln : m.ln, m.x + 30 + j * 24, S.w, 0.6); ev(S, 'bossa', { m: m.i, a: 'call' }); } else { S.pl.forEach(function (p, i) { if (p && PW.SL(i) === m.ln && Math.abs(PW.SX(i) - m.x) < 330) bitten(S, i, m.at * 0.8, null); }); ev(S, 'bossa', { m: m.i, a: 'slam', x: Math.round(m.x), ln: m.ln }); } } }
+      if (m.k === 'z_jack') { m.ab = (m.ab == null ? 4 : m.ab) - dt; if (m.ab <= 0 && m.x < 1350) { m.ab = 12; [0, 1, 2, 3].forEach(function (j) { spawn(S, 'z_norm', j % 2 ? 1 - m.ln : m.ln, m.x + (j % 2 ? 0 : -40) + (j > 1 ? 36 : 0), S.w, 0.5); }); ev(S, 'dance', { m: m.i }); } }
       if (m.x < 26) { m.hp = 0; m.st = 'x'; var d = m.B ? 6 : 1; S.hp = Math.max(0, S.hp - d); ev(S, 'leak', { ln: m.ln, d: d }); } });
     S.m = S.m.filter(function (m) { return m.hp > 0; }); }
   // 玩家揮武器
@@ -126,14 +130,14 @@
     if (cli) { S.pt += S.ph === 'wave' ? dt : -dt; S.m.forEach(function (m) { if (m.st === 'w') m.x -= m.sp * (m.sl ? 0.5 : 1) * dt; else if (m.st === 'c') m.x += m.sp * dt; }); plants(S, dt); bullets(S, dt); return; }
     if (S.ph === 'prep' || S.ph === 'rest') { S.pt -= dt; if (S.pt <= 0) startWave(S); }
     else { S.pt += dt; while (S.sq.length && S.sq[0][0] <= S.pt) { var q = S.sq.shift(); spawn(S, q[1], q[2], null, S.w); }
-      if (!S.sq.length) { var bo = S.m.some(function (m) { return m.B; }), lim = S.w % 10 === 0 ? 1e9 : Math.max(27, 33 - PW.tier(S.w) * 0.3); if ((!S.m.length || (S.pt > lim && !bo)) && !(S.w === 100 && S.m.length)) { ev(S, 'clear', { w: S.w }); if (S.w >= 100) { S.ph = 'win'; ev(S, 'win'); return; } var w = S.w++; S.ph = 'rest'; S.pt = w % 10 === 0 ? 25 : w % 5 === 0 ? 10 : 4; S.gold += Math.round(20 * Math.pow(1.08, PW.tier(w))); PW.RE.forEach(function (r, i) { if (r.u === w) ev(S, 'newre', { d: i }); }); PW.PORD.forEach(function (k) { if (PW.PU[k] === w) ev(S, 'newpl', { p: k }); }); } } }
+      if (!S.sq.length) { var bo = S.m.some(function (m) { return m.B; }), lim = S.w % 10 === 0 ? 1e9 : Math.max(27, 33 - PW.tier(S.w) * 0.3); if ((!S.m.length || (S.pt > lim && !bo)) && !(S.w === 100 && S.m.length)) { ev(S, 'clear', { w: S.w }); if (S.w >= 100) { S.ph = 'win'; ev(S, 'win'); return; } var w = S.w++; S.ph = 'rest'; S.pt = w % 10 === 0 ? 25 : w % 5 === 0 ? 10 : 4; S.gold += Math.round(20 * Math.pow(1.08, PW.tier(w))); } } }
     plants(S, dt); bullets(S, dt); mobs(S, dt); if (S.hp <= 0) { S.ph = 'over'; ev(S, 'over', { w: S.w }); } };
   // ---------- 連線打包／存檔 ----------
   PW.packFast = function (S) { return { t: R2(S.t), w: S.w, h: S.ph, p: R2(S.pt), g: Math.round(S.gold), l: S.hp, m: S.m.map(function (m) { return [m.i, m.k, m.ln, Math.round(m.x), Math.round(m.hp), Math.round(m.mh), Math.round(m.sp), m.st, (m.sl > 0 ? 1 : 0) + (m.fl ? 2 : 0), m.B || 0]; }) }; };
-  PW.packSlow = function (S) { return { pl: S.pl.map(function (p) { return p ? [p.k, p.n, p.bf.atk, p.bf.spd, p.bf.hp, p.bf.crit, p.bf.skl, Math.round(p.hp), p.ate, p.iv, p.f, p.arm || 0] : 0; }), st: S.st.map(function (s) { return s.c ? (s.c.length ? [s.c, R2(s.p), s.a, s.q == null ? null : s.q] : 0) : s.it || 0; }), ul: S.ul, bl: S.bl, sc: S.sc, np: S.np, id: S.id, sq: S.sq }; };
+  PW.packSlow = function (S) { return { pl: S.pl.map(function (p) { return p ? [p.k, p.n, p.bz, Math.round(p.hp), p.ate, p.iv, p.f, p.arm || 0] : 0; }), st: S.st.map(function (s) { return s.c ? (s.c.length ? [s.c, R2(s.p), s.a, s.q == null ? null : s.q] : 0) : s.it || 0; }), ul: S.ul, bl: S.bl, sc: S.sc, np: S.np, id: S.id, sq: S.sq, rid: S.rid }; };
   PW.unFast = function (S, d) { S.t = d.t; S.w = d.w; S.ph = d.h; S.pt = d.p; S.gold = d.g; S.hp = d.l; var o = {}; S.m.forEach(function (m) { o[m.i] = m; }); S.m = d.m.map(function (a) { var m = o[a[0]] || { i: a[0], x: a[3], cd: 0, ab: 6 }; m.k = a[1]; m.ln = a[2]; m.x = Math.abs(m.x - a[3]) > 60 ? a[3] : m.x + (a[3] - m.x) * 0.5; m.hp = a[4]; m.mh = a[5]; m.sp = a[6]; m.st = a[7]; m.sl = a[8] & 1; m.fl = a[8] & 2 ? 1 : 0; m.B = a[9]; m.w = S.w; m.at = PW.matk(S.w) * (m.B ? 5 : (PW.MOB[m.k] || { a: 1 }).a); m.g = PW.mgold(S.w) * (m.B ? 14 : 1); return m; }); };
-  PW.unSlow = function (S, d) { S.pl = d.pl.map(function (a, i) { if (!a) return null; var o = S.pl[i], p = { k: a[0], n: a[1], bf: { atk: a[2], spd: a[3], hp: a[4], crit: a[5], skl: a[6] }, hp: a[7], ate: a[8], iv: a[9], f: a[10], arm: a[11], sa: o && o.sa, hu: o && a[7] < o.hp ? S.t : o && o.hu, cd: o && o.k === a[0] ? o.cd : 1 }; p.lv = PW.lvOf(p.n); return p; }); d.st.forEach(function (a, i) { var s = S.st[i]; if (s.c) { if (!a) clr(s); else { s.c = a[0]; s.p = a[1]; s.a = a[2].map(function (x) { return x; }); s.q = a[3]; } } else s.it = a || null; }); S.ul = d.ul; S.bl = d.bl; S.sc = d.sc; S.np = d.np; S.id = d.id; S.sq = d.sq; };
-  PW.save = function (S) { return { v: 1, f: PW.packFast(S), s: PW.packSlow(S), ck: S.ck }; };
+  PW.unSlow = function (S, d) { S.pl = d.pl.map(function (a, i) { if (!a) return null; var o = S.pl[i], p = { k: a[0], n: a[1], bz: a[2], bf: PW.bfOf(a[2]), hp: a[3], ate: a[4], iv: a[5], f: a[6], arm: a[7], sa: o && o.sa, hu: o && a[3] < o.hp ? S.t : o && o.hu, cd: o && o.k === a[0] ? o.cd : 1 }; p.lv = PW.lvOf(p.n); return p; }); d.st.forEach(function (a, i) { var s = S.st[i]; if (s.c) { if (!a) clr(s); else { s.c = a[0]; s.p = a[1]; s.a = a[2].map(function (x) { return x; }); s.q = a[3]; } } else s.it = a || null; }); S.ul = d.ul; S.bl = d.bl; S.sc = d.sc; S.np = d.np; S.id = d.id; S.sq = d.sq; S.rid = d.rid; };
+  PW.save = function (S) { return { v: 2, f: PW.packFast(S), s: PW.packSlow(S) }; };
   // 讀檔：從那一波的開頭重新來（場上怪物清掉，多給 20 秒準備）
-  PW.load = function (d) { var S = PW.create(); PW.unFast(S, d.f); PW.unSlow(S, d.s); S.m = []; S.sq = []; S.b = []; S.ph = 'rest'; S.pt = 20; S.pl.forEach(function (p) { if (p) p.ate = 0; }); return S; };
+  PW.load = function (d) { var S = PW.create(); PW.unFast(S, d.f); PW.unSlow(S, d.s); S.m = []; S.sq = []; S.b = []; S.ph = 'rest'; S.pt = 20; return S; };
 })(typeof window !== 'undefined' ? window : globalThis);

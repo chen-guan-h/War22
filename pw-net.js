@@ -9,7 +9,7 @@
 // ==========================================================================
 (function () {
   var MW = window.MW = window.MW || {};
-  var APP = 'chen-plantwar-v1', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
+  var APP = 'chen-plantwar-v2', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
   var RELAY_GAP = { ps: 150, sf: 200 };   // 走轉送時的最短間隔（毫秒）：位置、怪物狀態不用每 0.08 秒送一次
@@ -101,7 +101,7 @@
     var p = N.peers[id], isNew = !p; if (!p) { p = N.peers[id] = { id: id }; if (N.gone[id]) { clearTimeout(N.gone[id]); delete N.gone[id]; } }
     p.last = now; if (m.a !== 'hi') p.away = false; N.via[id] = fresh(id) ? '直連' : '轉送';
     if (isNew) { N.send('hi', N.hello(false), id); N.handlers.join && N.handlers.join(id); }
-    if (m.a === 'hi') { var d = m.d || {}; p.joinTs = d.joinTs; p.name = d.name; p.seen = now; p.away = !!d.away; if (d.away) return; if (!d.re) N.send('hi', N.hello(true), id); N.checkFull(); }
+    if (m.a === 'hi') { var d = m.d || {}; p.joinTs = d.joinTs; p.name = d.name; p.hi = d; p.lb = d.lb ? 1 : 0; p.seen = now; p.away = !!d.away; if (d.away) return; if (!d.re) N.send('hi', N.hello(true), id); N.checkFull(); }
     var h = N.handlers[m.a]; if (h) try { h(m.d, id); } catch (e) { console.error('net ' + m.a, e); }
   }
   function dropPeer(id, now) { if (!N.peers[id] && !N.gone[id]) return; delete N.peers[id]; delete rtcOf[id]; clearTimeout(N.gone[id]); delete N.gone[id]; delete N.via[id]; N.handlers.leave && N.handlers.leave(id); }

@@ -7,43 +7,48 @@
   PW.W = 1500; PW.FL = { 4: 178, 3: 352, 2: 556, 1: 760 }; PW.H = 830;
   PW.LANE = [2, 1];   // 0＝第二層、1＝第一層
   PW.SX = function (i) { return 78 + (i % 10) * 62; }; PW.SL = function (i) { return i < 10 ? 0 : 1; };   // 種植格：每層 10 格
-  PW.ROPES = [{ x: 22, a: 4, b: 3, k: 'ladder' }, { x: 770, a: 4, b: 3, k: 'ladder' }, { x: 1478, a: 4, b: 3, k: 'ladder' }, { x: 850, a: 3, b: 1, k: 'rope' }];
+  PW.ROPES = [{ x: 850, a: 4, b: 3, k: 'rope' }, { x: 1478, a: 4, b: 3, k: 'ladder' }, { x: 22, a: 3, b: 1, k: 'rope' }];
+  // 中間偏右的繩子連三、四樓；最左邊的繩子從三樓一路到二樓、一樓（植物區）
   // ---------- 食材 ----------
   PW.ING = {
     egg: ['雞蛋', 'egg'], eggK: ['煎蛋', 'eggCooked'], ban: ['香蕉', 'banana'], milk: ['牛奶', 'cartonSmall'], tom: ['番茄', 'tomato'], tomC: ['番茄片', 'tomatoSlice'], cab: ['高麗菜', 'cabbage'], cabC: ['菜絲', 'cabbage', 1],
     bread: ['吐司', 'bread'], chz: ['起司', 'cheese'], chzC: ['起司片', 'cheeseCut'], bac: ['生培根', 'baconRaw'], bacK: ['煎培根', 'bacon'], str: ['草莓', 'strawberry'], mus: ['香菇', 'mushroom'], musC: ['香菇片', 'mushroomHalf'], oni: ['洋蔥', 'onion'], oniC: ['洋蔥片', 'onionHalf'],
     bun: ['漢堡包', 'loafRound'], meat: ['生肉排', 'meatRaw'], meatK: ['煎肉排', 'meatPatty'], rice: ['白米', 'bag'], riceK: ['白飯', 'riceBall'], fish: ['鮭魚', 'fish'], fishC: ['鮭魚片', 'sushiSalmon'], flour: ['麵粉', 'bagFlat'], bag: ['長棍麵包', 'loafBaguette'], sau: ['香腸', 'sausage'], sauK: ['煎香腸', 'meatSausage'],
     tur: ['生雞', 'wholerHam'], turK: ['烤雞', 'turkey'], pap: ['甜椒', 'paprika'], papC: ['甜椒圈', 'paprikaSlice'],
-    bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], burnt: ['燒焦的東西', 'burnt']
+    bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], pcake: ['鬆餅', 'pancakes'], burnt: ['燒焦的東西', 'burnt']
   };
   PW.CUT = { tom: 'tomC', cab: 'cabC', chz: 'chzC', mus: 'musC', oni: 'oniC', fish: 'fishC', pap: 'papC' };
   // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；ask：要動手的時間（翻面、攪拌）
   PW.DEV = {
-    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK']], time: [6.5, 8.5, 11.5, 17], ask: [[3, 5.6, '翻面']] },
+    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK'], [['flour', 'milk'], 'pcake']], time: [6.5, 8.5, 11.5, 17], ask: [[3, 5.6, '翻面']] },
     pot: { n: '湯鍋', make: [[['musC', 'oniC'], 'soup'], [['rice'], 'riceK'], [['rice', 'fishC', 'papC'], 'stew']], time: [11, 14, 19, 28], ask: [[3.5, 6.5, '攪拌'], [8.5, 11.5, '攪拌']] },
     oven: { n: '烤箱', make: [[['flour', 'tomC', 'chzC'], 'pizza'], [['tur'], 'turK'], [['meat', 'papC', 'oniC'], 'skew'], [['flour', 'egg', 'milk'], 'cake']], time: [12, 15, 18.5, 25], ask: [] },
     blend: { n: '果汁機', make: [[['ban', 'milk'], 'bmilk'], [['str', 'milk'], 'smilk']] }
   };
-  // ---------- 料理：u＝第幾波開放；ty 效果；tr 等級 ----------
-  PW.TY = { atk: ['傷害', '#ff6b4a'], spd: ['攻速', '#ffc933'], hp: ['生命', '#6fd34f'], crit: ['暴擊', '#ff5fa8'], skl: ['技能', '#7fb8ff'], all: ['全能', '#d9a4ff'] };
-  PW.TR = [0, 1, 1.8, 3, 4.6, 7];
+  // 食材價錢（從食材箱拿出來就扣錢，沒動過放回去會退）
+  PW.PR = { egg: 5, ban: 4, milk: 6, bread: 5, chz: 10, tom: 8, cab: 10, bag: 5, oni: 8, sau: 13, mus: 22, bun: 5, meat: 22, rice: 12, fish: 30, flour: 26, str: 20, tur: 34, pap: 30, bac: 25 };
+  // ---------- 料理：全部一開始就開放。p＝哪一種植物的主食（只有它吃）；ty＝輔助料理（每種植物都能吃，一株總共 5 份）；tr 難度 ----------
+  PW.TY = { atk: ['傷害', '#ff8a5a'], spd: ['攻擊速度', '#ffc933'], hp: ['生命', '#8be36a'], crit: ['爆擊率', '#ff8fc0'], skl: ['技能', '#8fc4ff'], grow: ['成長', '#bff5a0'] };
+  PW.TR = [0, 1, 1.6, 2.5, 3.6, 5];
   PW.RE = [
-    { n: '荷包蛋', i: 'eggCooked', c: ['eggK'], tr: 1, ty: 'atk', u: 0 }, { n: '香蕉牛奶', i: 'frappe', c: ['bmilk'], tr: 1, ty: 'spd', u: 0 }, { n: '蔬菜沙拉', i: 'salad', c: ['tomC', 'cabC'], tr: 1, ty: 'hp', u: 0 },
-    { n: '起司三明治', i: 'sandwich', c: ['bread', 'chzC', 'tomC'], tr: 2, ty: 'atk', u: 4 }, { n: '培根蛋早餐', i: 'plateDinner', c: ['bacK', 'eggK'], tr: 2, ty: 'crit', u: 6 }, { n: '草莓聖代', i: 'sundae', c: ['smilk', 'ban'], tr: 2, ty: 'spd', u: 8 }, { n: '蘑菇濃湯', i: 'bowlSoup', c: ['soup'], tr: 2, ty: 'skl', u: 11 },
-    { n: '起司漢堡', i: 'burgerCheese', c: ['bun', 'meatK', 'chzC'], tr: 3, ty: 'atk', u: 16 }, { n: '鮭魚壽司', i: 'makiSalmon', c: ['riceK', 'fishC'], tr: 3, ty: 'crit', u: 21 }, { n: '瑪格麗特披薩', i: 'pizza', c: ['pizza'], tr: 3, ty: 'skl', u: 26 }, { n: '熱狗堡', i: 'hotDog', c: ['bag', 'sauK', 'oniC'], tr: 3, ty: 'spd', u: 31 },
-    { n: '烤雞大餐', i: 'turkey', c: ['turK', 'cabC', 'tomC'], tr: 4, ty: 'hp', u: 36 }, { n: '海鮮燉飯', i: 'panStew', c: ['stew'], tr: 4, ty: 'skl', u: 42 }, { n: '蔬菜烤串', i: 'skewerVegetables', c: ['skew'], tr: 4, ty: 'crit', u: 48 },
-    { n: '草莓蛋糕', i: 'cakeBirthday', c: ['cake', 'str'], tr: 5, ty: 'all', u: 55 }, { n: '豪華雙層堡', i: 'burgerDouble', c: ['bun', 'meatK', 'bacK', 'chzC', 'tomC'], tr: 5, ty: 'all', u: 65 }];
+    { n: '荷包蛋', i: 'eggCooked', c: ['eggK'], tr: 1, p: 'puff' }, { n: '香蕉牛奶', i: 'frappe', c: ['bmilk'], tr: 1, p: 'sun' }, { n: '起司三明治', i: 'sandwich', c: ['bread', 'chzC'], tr: 1, p: 'nut' }, { n: '蔬菜沙拉', i: 'salad', c: ['tomC', 'cabC'], tr: 1, p: 'pea' },
+    { n: '熱狗堡', i: 'hotDog', c: ['bag', 'sauK', 'oniC'], tr: 2, p: 'spike' }, { n: '蘑菇濃湯', i: 'bowlSoup', c: ['soup'], tr: 2, p: 'scare' }, { n: '起司漢堡', i: 'burgerCheese', c: ['bun', 'meatK', 'chzC'], tr: 2, p: 'chomp' },
+    { n: '鮭魚壽司', i: 'makiSalmon', c: ['riceK', 'fishC'], tr: 3, p: 'ice' }, { n: '瑪格麗特披薩', i: 'pizza', c: ['pizza'], tr: 3, p: 'torch' }, { n: '烤雞大餐', i: 'turkey', c: ['turK', 'cabC', 'tomC'], tr: 3, p: 'fume' },
+    { n: '草莓蛋糕', i: 'cakeBirthday', c: ['cake', 'str'], tr: 4, p: 'hypno' }, { n: '烤串套餐', i: 'skewerVegetables', c: ['skew', 'riceK'], tr: 4, p: 'three' }, { n: '豪華雙層堡', i: 'burgerDouble', c: ['bun', 'meatK', 'meatK', 'bacK', 'chzC', 'tomC'], tr: 5, p: 'cherry' }, { n: '海鮮燉飯套餐', i: 'panStew', c: ['stew', 'eggK', 'tomC', 'cabC'], tr: 5, p: 'cat' },
+    { n: '草莓聖代', i: 'sundae', c: ['smilk', 'ban'], tr: 2, ty: 'spd' }, { n: '培根蛋早餐', i: 'plateDinner', c: ['bacK', 'eggK'], tr: 2, ty: 'crit' }, { n: '潛艇堡', i: 'sub', c: ['bag', 'cabC', 'tomC', 'chzC'], tr: 3, ty: 'hp' }, { n: '墨西哥塔可', i: 'taco', c: ['meatK', 'cabC', 'tomC'], tr: 3, ty: 'atk' }, { n: '草莓鬆餅', i: 'pancakes', c: ['pcake', 'str'], tr: 3, ty: 'skl' }];
+  PW.EAT = {}; PW.RE.forEach(function (r, i) { if (r.p) PW.EAT[r.p] = i; });
   // 品質：星數門檻與威力。完美（五星）一份＝一星 12 份
   PW.STAR = [0, 40, 62, 80, 93]; PW.POW = [0, 1, 2, 4, 7, 12]; PW.QN = ['', '普通', '不錯', '美味', '極品', '完美'];
   PW.starOf = function (q) { var s = 1; for (var i = 1; i < 5; i++) if (q >= PW.STAR[i]) s = i + 1; return s; };
   // ---------- 廚房配置 ----------
   var ST = PW.ST = [], C4 = ['egg', 'tom', 'cab', 'ban', 'milk', 'bread', 'chz', 'bac', 'str', 'mus', 'oni', 'bun', 'meat', 'rice'], C5 = ['fish', 'flour', 'bag', 'sau', 'tur', 'pap'];
   function add(t, x, f, o) { ST.push(Object.assign({ i: ST.length, t: t, x: x, f: f }, o || {})); }
-  C4.forEach(function (k, i) { add('crate', 74 + i * 45, 4, { k: k }); }); add('board', 712, 4); [828, 892, 956].forEach(function (x) { add('board', x, 4); }); C5.forEach(function (k, i) { add('crate', 1018 + i * 45, 4, { k: k }); }); add('board', 1304, 4); add('trash', 1372, 4);
+  C4.forEach(function (k, i) { add('crate', 74 + i * 45, 4, { k: k }); }); add('board', 712, 4); [776, 914, 978].forEach(function (x) { add('board', x, 4); }); C5.forEach(function (k, i) { add('crate', 1042 + i * 45, 4, { k: k }); }); add('board', 1324, 4); add('trash', 1390, 4);
   [76, 144].forEach(function (x) { add('oven', x, 3); }); [212, 280].forEach(function (x) { add('pot', x, 3); }); [348, 416].forEach(function (x) { add('pan', x, 3); }); add('plates', 484, 3); [552, 588, 624, 660, 696].forEach(function (x) { add('pass', x, 3); });
   add('season', 918, 3); [984, 1050, 1116].forEach(function (x) { add('counter', x, 3); }); add('pan', 1182, 3); [1248, 1314].forEach(function (x) { add('blend', x, 3); }); add('counter', 1380, 3); add('trash', 1436, 3);
-  // 食材第幾波開放：第一次用到它的料理開放時
-  PW.IU = {}; (function () { var src = {}; Object.keys(PW.CUT).forEach(function (a) { src[PW.CUT[a]] = [a]; }); Object.keys(PW.DEV).forEach(function (d) { PW.DEV[d].make.forEach(function (m) { src[m[1]] = m[0]; }); }); PW.SRC = src; function raw(k, u) { if (src[k]) src[k].forEach(function (x) { raw(x, u); }); else if (PW.IU[k] == null || PW.IU[k] > u) PW.IU[k] = u; } PW.RE.forEach(function (r) { r.c.forEach(function (k) { raw(k, r.u); }); }); })();
+  // 每樣東西是怎麼來的、一份料理的食材費
+  PW.SRC = (function () { var o = {}; Object.keys(PW.CUT).forEach(function (a) { o[PW.CUT[a]] = [a]; }); Object.keys(PW.DEV).forEach(function (d) { PW.DEV[d].make.forEach(function (m) { o[m[1]] = m[0]; }); }); return o; })();
+  PW.raws = function (k) { return PW.SRC[k] ? [].concat.apply([], PW.SRC[k].map(PW.raws)) : [k]; }; PW.RE.forEach(function (r) { r.co = [].concat.apply([], r.c.map(PW.raws)).reduce(function (a, k) { return a + PW.PR[k]; }, 0); });
   // ---------- 植物 ----------
   //  g：進化階段圖；d 傷害、cd 間隔、hp、r 射程、b 子彈；kind 決定打法
   PW.PL = {
@@ -68,8 +73,7 @@
     squash: { n: ['倭瓜'], c: 75, use: 1, d: 420, r: 120, kind: 'squash', s: '跳起來壓扁最近的怪物' },
     mine: { n: ['土豆地雷'], c: 40, use: 1, d: 380, r: 60, kind: 'mine', s: '埋 10 秒後，怪物踩到就爆炸' }
   };
-  PW.PORD = ['pea', 'sun', 'nut', 'puff', 'ice', 'chomp', 'spike', 'scare', 'fume', 'torch', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom'];
-  PW.PU = { pea: 0, sun: 0, nut: 0, puff: 0, mine: 0, ice: 3, squash: 5, chomp: 7, spike: 9, bomb: 11, scare: 13, fume: 16, frost: 18, torch: 21, hypno: 24, three: 28, jala: 32, cherry: 36, cat: 41, doom: 46 };   // 第幾波開放
+  PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom'];   // 全部一開始就能種
   PW.EV = [1, 5, 11, 18];   // 進化等級
   PW.lvOf = function (n) { return Math.min(99, 1 + Math.floor(Math.pow(n / 1.6, 1 / 1.7))); }; PW.needOf = function (lv) { return 1.6 * Math.pow(lv - 1, 1.7); };
   // ---------- 怪物：每 5 波換一批；[代號, 名稱, 血, 速度, 攻擊, 飛] ----------
