@@ -11,7 +11,9 @@
   // ---------- 食物 ----------
   function sub(a, b) { var c = b.slice(); return a.every(function (x) { var i = c.indexOf(x); if (i < 0) return false; c.splice(i, 1); return true; }); }
   function same(a, b) { return a.length === b.length && sub(a, b); }
-  function fits(S, c) { return PW.RE.some(function (r) { return sub(c, r.c); }); }
+  // 盤子裝得下的組合：某道料理的材料，或是要一起下鍋／進烤箱的材料（披薩、蛋糕、燉飯…先在盤子湊齊，再整盤倒進去）
+  var MIX = []; Object.keys(PW.DEV).forEach(function (d) { PW.DEV[d].make.forEach(function (m) { MIX.push({ c: m[0], d: d, o: m[1] }); }); }); PW.MIX = MIX;
+  function fits(S, c) { return PW.RE.some(function (r) { return sub(c, r.c); }) || MIX.some(function (m) { return sub(c, m.c); }); }
   PW.recOf = function (S, c) { for (var i = 0; i < PW.RE.length; i++) if (same(c, PW.RE[i].c)) return i; return -1; };
   function toPlate(S, pl, f) { if (!pl || !pl.p || f.k === 'burnt') return false; var c = pl.c.map(function (x) { return x.k; }).concat([f.k]); if (!fits(S, c)) return false; pl.c.push(f); return true; }
   function devFor(d, ks) { var D = PW.DEV[d]; for (var i = 0; i < D.make.length; i++) if (same(ks, D.make[i][0])) return D.make[i][1]; return null; }
@@ -46,9 +48,10 @@
     else if (t === 'plates') { if (!h) { c.hold = { p: 1, c: [], s: null }; r = true; k = 'plate'; } else if (h.k && h.k !== 'burnt') { var np = { p: 1, c: [], s: null }; if (toPlate(S, np, h)) { c.hold = np; r = true; k = 'plate'; } } else if (h.p && !h.c.length) { c.hold = null; r = true; k = 'plate'; } }
     else if (t === 'season') return false;
     else if (PW.DEV[t]) {
-      if (h && h.k) { var ks = s.c.map(function (x) { return x.k; }), nk = ks.concat([h.k]); if ((!s.c.length || s.p < 3 || !devFor(t, ks)) && s.q == null && devFits(S, t, nk)) { s.c.push(h); s.p = 0; s.a = []; c.hold = null; r = true; k = t === 'pan' ? 'sizz' : 'put'; } }
+      if (h && h.k) { var ks = s.c.map(function (x) { return x.k; }), nk = ks.concat([h.k]); if (PW.devState(t, s) < 6 && s.q == null && devFits(S, t, nk)) { s.c.push(h); s.p = 0; s.a = []; c.hold = null; r = true; k = t === 'pan' ? 'sizz' : 'put'; } }
       else if (!h) { var o = takeDev(S, t, s); if (o) { c.hold = o; clr(s); r = true; k = 'pick'; if (o.q != null) { ev(S, 'q', { c: c.id, q: o.q, s: tg.i }); if (PW.odMade && o.k !== 'burnt') PW.odMade(S, c, null, o.k); } } }
-      else if (h.p || h.d != null) { var st = PW.devState(t, s); if (st >= 3 && st < 6) { var o2 = takeDev(S, t, s); np1 = h.p ? null : addDish(S, h, o2); if (np1) c.hold = np1; if (np1 || toPlate(S, h, o2)) { clr(s); r = true; k = 'plate'; ev(S, 'q', { c: c.id, q: o2.q, s: tg.i }); if (PW.odMade) PW.odMade(S, c, null, o2.k); } } } }
+      else if (h.p || h.d != null) { var st = PW.devState(t, s); if (st >= 3 && st < 6) { var o2 = takeDev(S, t, s); np1 = h.p ? null : addDish(S, h, o2); if (np1) c.hold = np1; if (np1 || toPlate(S, h, o2)) { clr(s); r = true; k = 'plate'; ev(S, 'q', { c: c.id, q: o2.q, s: tg.i }); if (PW.odMade) PW.odMade(S, c, null, o2.k); } }
+        if (!r && h.p && h.c.length && st < 6 && s.q == null && devFits(S, t, s.c.concat(h.c).map(function (x) { return x.k; }))) { s.c = s.c.concat(h.c); s.p = 0; s.a = []; h.c = []; h.s = null; r = true; k = t === 'pan' ? 'sizz' : 'put'; } } }
     else if (t === 'pass') {   // 出菜台：整盤檢查，合格就變成料理並評星
       if (!h) { if (s.it) { c.hold = s.it; s.it = null; r = true; k = 'pick'; } } else if (!s.it) { if (h.k && h.k !== 'burnt' && PW.recOf(S, [h.k]) >= 0) h = { p: 1, c: [h], s: null };   /* 只要一樣東西就完成的料理：忘了拿盤子也能直接出菜 */ if (h.d != null) { s.it = h; c.hold = null; r = true; } else if (h.p) { if (!serve(S, c, s, tg.i, h)) return false; c.hold = null; return true; } } else if (np1 = PW.merge(h.k ? { p: 1, c: [h], s: null } : h, s.it)) { if (!serve(S, c, s, tg.i, np1)) return false; c.hold = h.k ? null : { p: 1, c: [], s: null }; return true; } }
     else if (t === 'board') { if (!h) { if (s.it) { c.hold = s.it; s.it = null; r = true; k = 'pick'; } } else if (h.k && !s.it) { s.it = h; c.hold = null; r = true; } else if (h.p && s.it && toPlate(S, h, s.it)) { s.it = null; r = true; k = 'plate'; } else if (s.it && (np1 = addDish(S, h, s.it))) { c.hold = np1; s.it = null; r = true; k = 'plate'; } }
