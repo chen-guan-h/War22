@@ -8,3 +8,5 @@
 - 廚房音效：附件 Undercooked、Game-Project-Cooking-Mama
 
 植物大戰殭屍與楓之谷的美術、音樂都有版權，適合自己和朋友玩；公開上架或收費前要換成有授權的素材。
+
+- 玩家投擲的投射物、命中特效與音效（pw-skill.bin）：楓之谷 v83 技能（Nexon／Wizet）

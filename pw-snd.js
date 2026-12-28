@@ -2,11 +2,13 @@
 // 植物戰爭：音樂 15 首、音效 96 種（全部是真實錄音）。手機要碰一下螢幕才能出聲
 // ==========================================================================
 (function () {
-  var PW = window.PW = window.PW || {}, C = null, mg, sg, B = {}, raw = null, el = null, src = null, cur = null, want = null, loops = {}, lastT = {}, opt = { m: 0.6, s: 0.9 };
+  var PW = window.PW = window.PW || {}, C = null, mg, sg, B = {}, raw = null, more = [], el = null, src = null, cur = null, want = null, loops = {}, lastT = {}, opt = { m: 0.6, s: 0.9 };
   try { Object.assign(opt, JSON.parse(localStorage.getItem('pw_vol') || '{}')); } catch (e) { }
   PW.vol = function (k, v) { if (v != null) { opt[k] = v; try { localStorage.setItem('pw_vol', JSON.stringify(opt)); } catch (e) { } if (C) { mg.gain.value = opt.m; sg.gain.value = opt.s; } } return opt[k]; };
   PW.sndLoad = function (buf, J, off) { raw = { b: buf, J: J, o: off }; if (C) decode(); };
-  function decode() { if (!raw || raw.d) return; raw.d = 1; Object.keys(raw.J).forEach(function (k) { var a = raw.J[k]; C.decodeAudioData(raw.b.slice(raw.o + a[0], raw.o + a[0] + a[1]), function (b) { B[k] = b; }, function () { }); }); }
+  PW.sndAdd = function (buf, J, off) { more.push({ b: buf, J: J, o: off }); if (C) dec2(); };
+  function dec2() { more.splice(0).forEach(function (r) { Object.keys(r.J).forEach(function (k) { var a = r.J[k]; C.decodeAudioData(r.b.slice(r.o + a[0], r.o + a[0] + a[1]), function (b) { B[k] = b; }, function () { }); }); }); }
+  function decode() { dec2(); if (!raw || raw.d) return; raw.d = 1; Object.keys(raw.J).forEach(function (k) { var a = raw.J[k]; C.decodeAudioData(raw.b.slice(raw.o + a[0], raw.o + a[0] + a[1]), function (b) { B[k] = b; }, function () { }); }); }
   function unlock() { try { if (!C) { C = new (window.AudioContext || window.webkitAudioContext)(); mg = C.createGain(); sg = C.createGain(); mg.gain.value = opt.m; sg.gain.value = opt.s; mg.connect(C.destination); sg.connect(C.destination); el = new Audio(); el.loop = true; el.playsInline = true; el.crossOrigin = 'anonymous'; src = C.createMediaElementSource(el); src.connect(mg); decode(); } if (C.state !== 'running') C.resume(); if (want && want !== cur) play(want); else if (el && cur && el.paused && !document.hidden) el.play().catch(function () { }); } catch (e) { console.warn(e); } }
   ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (k) { window.addEventListener(k, unlock, true); });
   document.addEventListener('visibilitychange', function () { if (!C) return; if (document.hidden) { el.pause(); C.suspend && C.suspend(); } else { C.resume && C.resume(); if (cur) el.play().catch(function () { }); } });
