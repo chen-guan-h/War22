@@ -9,10 +9,10 @@
 // ==========================================================================
 (function () {
   var MW = window.MW = window.MW || {};
-  var APP = 'chen-plantwar-v8', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
+  var APP = 'chen-plantwar-v12', MAX = 6, RTC_FRESH = 6000, LEAVE_MS = 25000, AWAY_MS = 180000;
   var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
-  var RELAY_GAP = { ps: 150, sf: 200 };   // 走轉送時的最短間隔（毫秒）：位置、怪物狀態不用每 0.08 秒送一次
+  var RELAY_GAP = { ps: 90, sf: 150 }, LAG = +Q('lag') || 0;   // 走轉送時的最短間隔（毫秒）：位置、怪物狀態不用每 0.08 秒送一次
   var N = MW.NET = { gone: {}, room: null, roomNo: 1, peers: {}, me: null, joinTs: Date.now() + Math.random(), handlers: {}, ready: false, status: '連線中…', mode: 'p2p', acts: {}, via: {} };
   function rid() { return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); }
   function Q(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
@@ -23,7 +23,7 @@
   // ---------- 直連 A：同一瀏覽器分頁互連（測試用，介面同 Trystero）----------
   function localJoin(roomId, tag) {
     var self = rid(), ch = new BroadcastChannel((tag || 'mwnet-') + roomId), cb = null, alive = true;
-    ch.onmessage = function (e) { var m = e.data; if (!m || m.from === self || (m.to && m.to !== self)) return; cb && cb(m.d, m.from); };
+    ch.onmessage = function (e) { var m = e.data; if (!m || m.from === self || (m.to && m.to !== self)) return; if (LAG) setTimeout(function () { cb && cb(m.d, m.from); }, LAG * (0.8 + Math.random() * 0.4)); else cb && cb(m.d, m.from); };
     return { selfId: self, send: function (d, to) { if (alive) ch.postMessage({ d: d, from: self, to: to || null }); }, onMsg: function (f) { cb = f; }, leave: function () { alive = false; ch.close(); } };
   }
   // ---------- 直連 B：Trystero（實際上線用）----------
@@ -68,13 +68,17 @@
   var RL = { list: [], topic: null };
   function relayStart() {
     var opt = Q('relay'); if (opt === 'off') return;
-    function onMsg(topic, s) { if (topic !== RL.topic) return; var m; try { m = JSON.parse(s); } catch (e) { return; } recv(m, 'rl'); }
+    function onMsg(topic, s) { var m; if (topic !== RL.topic && !SD[topic]) return; try { m = JSON.parse(s); } catch (e) { return; } if (SD[topic]) { if (m.f !== N.me) SD[topic](m); return; } recv(m, 'rl'); }
     if (opt === 'bc') { var ch = new BroadcastChannel('pwrelay'); RL.list.push({ up: true, sub: function () { }, unsub: function () { }, pub: function (t, s) { ch.postMessage([t, s]); return true; }, kick: function () { }, ping: function () { } }); ch.onmessage = function (e) { onMsg(e.data[0], e.data[1]); }; return; }
     var urls = opt ? opt.split(',') : BROKERS.slice(0, 2);
-    urls.forEach(function (u) { var m = Mq(u, onMsg, function () { if (RL.topic) m.sub(RL.topic); N.send('hi', N.hello(true)); }); RL.list.push(m); m.connect(); });
+    urls.forEach(function (u) { var m = Mq(u, onMsg, function () { if (RL.topic) m.sub(RL.topic); Object.keys(SD).forEach(m.sub); N.send('hi', N.hello(true)); }); RL.list.push(m); m.connect(); });
     if (!opt) setTimeout(function () { if (!RL.list.some(function (m) { return m.up; })) { var m3 = Mq(BROKERS[2], onMsg, function () { if (RL.topic) m3.sub(RL.topic); }); RL.list.push(m3); m3.connect(); } }, 8000);   // 兩台都連不上 → 再試第三台
     setInterval(function () { RL.list.forEach(function (m) { m.ping(); }); }, 20000);
   }
+  // 旁邊的小頻道：用 4 碼數字找隊伍（同一瀏覽器測試時走分頁）
+  var SD = {}, sch = null; function st(t) { return 'cmw/' + APP + '/' + t; }
+  N.side = function (t, f) { t = st(t); if (f) { SD[t] = f; RL.list.forEach(function (m) { m.sub(t); }); } else if (SD[t]) { delete SD[t]; RL.list.forEach(function (m) { m.unsub(t); }); } if (N.mode === 'local' && !sch) { sch = new BroadcastChannel('pwside'); sch.onmessage = function (e) { var h = SD[e.data[0]]; if (h && e.data[1].f !== N.me) h(e.data[1]); }; } };
+  N.sideSend = function (t, d) { t = st(t); d.f = N.me; if (sch) sch.postMessage([t, d]); var s = JSON.stringify(d); RL.list.forEach(function (m) { if (m.up) m.pub(t, s); }); };
   function relayRoom(t) { RL.list.forEach(function (m) { if (RL.topic) m.unsub(RL.topic); m.sub(t); }); RL.topic = t; }
   function relayUp() { return RL.list.some(function (m) { return m.up; }); }
   function relayPub(env) { if (!RL.topic) return false; var s = JSON.stringify(env), ok = false; RL.list.forEach(function (m) { if (m.up && m.pub(RL.topic, s)) ok = true; }); return ok; }
@@ -124,7 +128,7 @@
     if (L.length + 1 <= MAX) return;
     var all = L.map(function (p) { return p.joinTs; }).concat([N.joinTs]).sort(function (a, b) { return a - b; });
     if (all.indexOf(N.joinTs) < MAX) return;
-    var G = MW.G, full = N.roomNo;
+    var G = MW.G, full = N.roomNo; if (/^T/.test(full)) { N.joinTs = Date.now() + Math.random(); N.handlers.full && N.handlers.full(); join('F' + rid()); return; }   // 隊伍已滿 6 人
     if (N.manual && Date.now() - N.manual < 15000 && N.back) { N.manual = 0; G && G.sys && G.sys('頻道 ' + full + ' 人數已滿，無法移動。'); N.joinTs = Date.now() + Math.random(); var b = N.back; N.back = null; N.ch = b; join(b); N.handlers.chan && N.handlers.chan(b, true); return; }
     G && G.sys && G.sys('頻道 ' + full + ' 人數已滿，移到頻道 ' + (full + 1)); N.joinTs = Date.now() + Math.random(); N.ch = full + 1; join(full + 1); N.handlers.chan && N.handlers.chan(full + 1, false);
   };
@@ -155,6 +159,8 @@
   window.addEventListener('pagehide', function () { if (!N.ready) return; N.closing = true; N.send('bye', {}); relayPub({ f: N.me, s: ++seq, a: 'bye', d: {} }); });   // 關掉頁面：通知大家馬上移除我（不用等 25 秒）
   window.addEventListener('pageshow', function (e) { if (e.persisted) { N.closing = false; RL.list.forEach(function (m) { m.kick(); }); N.send('hi', N.hello(false)); } });   // 從返回快取回來
   window.addEventListener('online', function () { RL.list.forEach(function (m) { m.kick(); }); });
+  // 延遲：每 2.5 秒跟每個人來回一次
+  var ping = {}; N.ping = {}; N.on('pg', function (d, id) { N.send('po', d, id); }); N.on('po', function (d, id) { var v = performance.now() - d; if (v >= 0 && v < 9000) N.ping[id] = N.ping[id] == null ? v : N.ping[id] * 0.6 + v * 0.4; }); setInterval(function () { if (N.ready && !document.hidden) Object.keys(N.peers).forEach(function (k) { if (!N.peers[k].away) N.send('pg', Math.round(performance.now()), k); }); }, 2500);
   N.count = function () { return Object.keys(N.peers).length + 1; };
   N._stableId = stableId; N._rl = RL;   // 測試用
 })();

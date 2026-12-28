@@ -8,6 +8,9 @@
   PW.LANE = [2, 1];   // 0＝第二層、1＝第一層
   PW.SX = function (i) { return 652 + (i % PW.NS) * 106.5; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
   PW.ROPES = [{ x: 404, a: 3, b: 2, k: 'rope' }, { x: 184, a: 2, b: 1, k: 'rope' }, { x: 618, a: 2, b: 1, k: 'ladder' }];
+  // 戶外台階：h＝疊起來的稻草堆（兩階）；x＝中心（地圖座標）、dx＝畫面上往右偏多少、w＝畫面寬。從下面跳得上去，下＋跳可以往下
+  PW.STAIR = [{ k: 'h', x: 740, y: 326, dx: 0, w: 140 }, { k: '', x: 740, y: 286, dx: 4, w: 82 }];
+  PW.STAIR.forEach(function (s, i) { s.id = 4 + i; });
   // ---------- 食材 ----------
   PW.ING = {
     egg: ['雞蛋', 'egg'], eggK: ['煎蛋', 'eggCooked'], ban: ['香蕉', 'banana'], milk: ['牛奶', 'cartonSmall'], tom: ['番茄', 'tomato'], tomC: ['番茄片', 'tomatoSlice'], cab: ['高麗菜', 'cabbage'], cabC: ['菜絲', 'cabbage', 1],
@@ -64,23 +67,42 @@
     nut: { n: ['堅果牆', '鐵堅果', '高堅果', '橄欖球堅果'], c: 75, hp: 900, d: 0, cd: 1, kind: 'wall', s: '血很厚，擋住怪物；進化後會反彈傷害' },
     ice: { n: ['寒冰射手', '寒冰大噴菇', '冰毀大噴菇', '終極冰噴菇'], c: 200, hp: 110, d: 30, cd: 1.45, b: 'b_ice', kind: 'shot', slow: 3, sk: 'pierce', s: '打中會減速，進化後穿透' },
     puff: { n: ['小噴菇', '雙重小噴菇', '機槍小噴菇'], c: 40, hp: 80, d: 9, cd: 1.1, r: 400, b: 'b_puff', kind: 'shot', sk: 'multi', s: '便宜，射程短' },
-    chomp: { n: ['大嘴花', '豌豆大嘴花', '超級大嘴花', '櫻桃大嘴花'], c: 175, hp: 320, d: 150, cd: 5.5, r: 150, kind: 'melee', s: '一口大傷害，要慢慢嚼' },
+    chomp: { n: ['大嘴花', '豌豆大嘴花', '超級大嘴花', '究極櫻桃戰神'], c: 175, hp: 320, d: 150, cd: 5.5, r: 150, kind: 'melee', s: '一口大傷害，要慢慢嚼' },
     fume: { n: ['大噴菇', '毀滅大噴菇', '憂鬱菇', '火焰憂鬱菇'], c: 300, hp: 130, d: 38, cd: 1.5, r: 430, kind: 'fume', s: '噴霧一次打到範圍內全部怪物' },
-    three: { n: ['三線射手', '暗影三線射手', '三線倭瓜'], c: 450, hp: 130, d: 69, cd: 1.4, b: 'b_pea', kind: 'both', s: '同時攻擊上下兩層' },
+    three: { n: ['三線射手', '暗影三線射手', '三線倭瓜'], c: 450, hp: 130, d: 79, cd: 1.4, b: 'b_pea', kind: 'both', s: '同時攻擊上下兩層' },
     spike: { n: ['地刺', '地刺王', '火焰地刺王', '黑曜石地刺'], c: 125, hp: 400, d: 14, cd: 0.9, kind: 'spike', s: '鋪在地上，怪物走過去一直受傷，也不會被咬' },
     scare: { n: ['膽小菇', '膽小大噴菇', '膽小毀滅菇'], c: 150, hp: 90, d: 26, cd: 1.6, b: 'b_puff', kind: 'shot', sk: 'pierce', s: '射程最遠、傷害高，但是很脆弱' },
     torch: { n: ['火炬樹樁', '精英火炬', '高級火炬', '史詩火炬'], c: 225, hp: 380, d: 0, cd: 1, kind: 'torch', s: '後面的豌豆、櫻桃子彈穿過去變火球，傷害加倍' },
-    cherry: { n: ['櫻桃射手', '雙發櫻桃', '櫻桃機槍', '超級櫻桃射手'], c: 600, hp: 120, d: 117, cd: 1.7, b: 'b_red', kind: 'shot', aoe: 70, sk: 'multi', s: '子彈打中會爆炸，傷到旁邊' },
-    hypno: { n: ['魅惑小噴菇', '魅惑大噴菇', '超級魅惑菇', '魅惑皇帝'], c: 350, hp: 110, d: 93, cd: 2.2, r: 480, b: 'b_love', kind: 'shot', charm: 1, s: '打中有機會讓怪物往回走' },
-    cat: { n: ['香蒲', '寒冰香蒲', '火焰香蒲'], c: 750, hp: 120, d: 96, cd: 1.0, b: 'b_cactus', kind: 'home', s: '自動追蹤兩層的怪物，優先打飛行怪' },
+    cherry: { n: ['櫻桃射手', '雙發櫻桃', '櫻桃機槍', '超級櫻桃射手'], c: 600, hp: 120, d: 135, cd: 1.7, b: 'b_red', kind: 'shot', aoe: 70, sk: 'multi', s: '子彈打中會爆炸，傷到旁邊' },
+    hypno: { n: ['魅惑小噴菇', '魅惑大噴菇', '超級魅惑菇', '魅惑皇帝'], c: 350, hp: 110, d: 107, cd: 2.2, r: 480, b: 'b_love', kind: 'shot', charm: 1, s: '打中有機會讓怪物往回走' },
+    cat: { n: ['香蒲', '寒冰香蒲', '火焰香蒲'], c: 750, hp: 120, d: 110, cd: 1.0, b: 'b_cactus', kind: 'home', s: '自動追蹤兩層的怪物，優先打飛行怪' },
     bomb: { n: ['櫻桃炸彈'], c: 150, use: 1, d: 260, r: 180, kind: 'bomb', s: '馬上爆炸，炸掉附近一整片' },
     jala: { n: ['火爆辣椒'], c: 175, use: 1, d: 220, kind: 'lane', s: '燒光這一層所有怪物' },
     frost: { n: ['寒冰菇'], c: 125, use: 1, d: 30, kind: 'freeze', s: '兩層怪物全部凍住 5 秒' },
     doom: { n: ['毀滅菇'], c: 350, use: 1, d: 700, r: 380, kind: 'bomb', s: '超大爆炸，這一格 30 秒不能種' },
     squash: { n: ['倭瓜'], c: 75, use: 1, d: 420, r: 170, kind: 'squash', s: '跳起來壓扁最近的怪物' },
-    mine: { n: ['土豆地雷'], c: 40, use: 1, d: 380, r: 85, kind: 'mine', s: '埋 10 秒後，怪物踩到就爆炸' }
+    mine: { n: ['土豆地雷'], c: 40, use: 1, d: 380, r: 85, kind: 'mine', s: '埋 10 秒後，怪物踩到就爆炸' },
+    // ---------- 融合植物（fu＝1）。數值以「同等級時不輸給兩株材料加起來」為準（用 build/fcmp.js 逐階比對過） ----------
+    fgat: { fu: 1, n: ['究極櫻桃射手'], c: 1200, hp: 120, d: 225, cd: 1.5, b: 'b_red', kind: 'shot', aoe: 106, af: 1, ns: 4, s: '一次射 4 顆，爆炸範圍內傷害不減' },
+    fsunp: { fu: 1, n: ['豌豆向日葵'], c: 175, hp: 110, d: 75, cd: 5, b: 'b_sun', kind: 'shot', sk: 'multi', gv: 14, gc: 9, gh: 0.2, s: '射陽光子彈，打中掉金幣；也會定時產生金幣' },
+    frain: { fu: 1, n: ['魅惑膽小菇'], c: 500, hp: 110, d: 125, cd: 1.5, b: 'b_c1', kind: 'shot', charm: 1, far: 1, s: '隨機射 7 種顏色，7 色打滿一定魅惑' },
+    fgloom: { fu: 1, n: ['寒冰憂鬱菇'], c: 425, hp: 145, d: 46, cd: 1.5, r: 430, kind: 'fume', ice: 20, s: '冰霧打到全部怪物並減速，打 5 次就結凍' },
+    ftt: { fu: 1, n: ['三線火炬樹樁'], c: 675, hp: 420, d: 85, cd: 1.4, b: 'b_pea', aoe: 34, kind: 'torch', spl: 1, s: '自己也會射上下兩層；豌豆、櫻桃子彈穿過去，1 顆變 3 顆火球' },
+    fsqt: { fu: 1, n: ['窩炬'], c: 300, hp: 380, d: 0, cd: 1, kind: 'torch', jmp: 60, s: '子彈穿過去變火球，每點燃 60 顆就跳出火焰倭瓜' },
+    fgear: { fu: 1, n: ['三線地刺射手'], c: 575, hp: 400, d: 79, cd: 1.5, b: 'b_gear', kind: 'gear', s: '上下兩層射貫穿齒輪；地面會刺，不會被咬' },
+    fpnut: { fu: 1, n: ['豌豆堅果'], c: 175, hp: 1000, d: 20, cd: 1.5, b: 'b_nut', kind: 'shot', sk: 'multi', pc: 99, wl: 1, s: '血很厚，同時射出會貫穿的堅果' },
+    ffnut: { fu: 1, n: ['火焰高堅果'], c: 250, hp: 1050, d: 45, cd: 1, kind: 'wall', wl: 1, brn: 1, s: '血很厚，咬它的怪物會被燒傷' },
+    fcch: { fu: 1, n: ['櫻桃大嘴花'], c: 325, hp: 320, d: 150, cd: 5.5, r: 150, kind: 'melee', bom: 1, s: '咬下去的時候發生櫻桃爆炸' },
+    fidoom: { n: ['寒冰毀滅菇'], c: 475, use: 1, d: 700, kind: 'idoom', s: '炸全場再結凍 5 秒，10 秒內不出新怪；這格 30 秒不能種' },
+    fjsq: { n: ['火爆窩瓜'], c: 250, use: 1, d: 420, r: 170, kind: 'squash', ln: 220, s: '壓扁最近的怪物，再燒光這一層' },
+    gift: { n: ['驚喜禮盒'], c: 100, use: 1, kind: 'gift', s: '打開變成隨機一種植物，可能是高級植物' }
   };
-  PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom'];   // 全部一開始就能種
+  // 融合配方：[材料, 要第幾階, 材料, 要第幾階]。一次性植物當材料＝直接付它的價錢
+  PW.FU = { fgat: ['cherry', 3, 'cherry', 2], fsunp: ['pea', 0, 'sun', 0], frain: ['hypno', 0, 'scare', 0], fgloom: ['fume', 2, 'frost', 0], ftt: ['three', 0, 'torch', 0], fsqt: ['torch', 0, 'squash', 0], fgear: ['spike', 0, 'three', 0], fpnut: ['pea', 0, 'nut', 0], ffnut: ['nut', 2, 'jala', 0], fcch: ['chomp', 0, 'bomb', 0] };
+  PW.GIFT = ['pea', 'sun', 'bomb', 'nut', 'mine', 'chomp', 'puff', 'fume', 'hypno', 'scare', 'frost', 'doom', 'squash', 'three', 'jala', 'spike', 'torch'];   // 禮盒會開出的植物（同原包的基本植物）
+  // 每種植物吃哪些主食：融合植物兩種材料的主食都吃
+  PW.EATS = {}; Object.keys(PW.PL).forEach(function (k) { var F = PW.FU[k], L = F ? [F[0], F[2]] : [k]; PW.EATS[k] = L.filter(function (z, i) { return PW.EAT[z] != null && L.indexOf(z) === i; }).map(function (z) { return PW.EAT[z]; }); if (F) PW.EAT[k] = PW.EATS[k].slice().sort(function (a, b) { return PW.RE[b].tr - PW.RE[a].tr; })[0]; });
+  PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom', 'fjsq', 'fidoom', 'gift'];   // 全部一開始就能種
   PW.EV = [1, 5, 11, 18];   // 進化等級
   PW.lvOf = function (n) { return Math.min(99, 1 + Math.floor(Math.pow(n / 1.6, 1 / 1.7))); }; PW.needOf = function (lv) { return 1.6 * Math.pow(lv - 1, 1.7); };
   // ---------- 怪物：每 5 波換一批；[代號, 名稱, 血, 速度, 攻擊, 飛] ----------
