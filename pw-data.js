@@ -17,7 +17,7 @@
     bread: ['吐司', 'bread'], chz: ['起司', 'cheese'], chzC: ['起司片', 'cheeseCut'], bac: ['生培根', 'baconRaw'], bacK: ['煎培根', 'bacon'], str: ['草莓', 'strawberry'], mus: ['香菇', 'mushroom'], musC: ['香菇片', 'mushroomHalf'], oni: ['洋蔥', 'onion'], oniC: ['洋蔥片', 'onionHalf'],
     bun: ['漢堡包', 'loafRound'], meat: ['生肉排', 'meatRaw'], meatK: ['煎肉排', 'meatPatty'], rice: ['白米', 'bag'], riceK: ['白飯', 'riceBall'], fish: ['鮭魚', 'fish'], fishC: ['鮭魚片', 'sushiSalmon'], flour: ['麵粉', 'bagFlat'], dough: ['麵團', 'dough'], bag: ['長棍麵包', 'loafBaguette'], sau: ['香腸', 'sausage'], sauK: ['煎香腸', 'meatSausage'],
     tur: ['生雞', 'wholerHam'], turK: ['烤雞', 'turkey'], pap: ['甜椒', 'paprika'], papC: ['甜椒圈', 'paprikaSlice'],
-    bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], pcake: ['鬆餅', 'pancakes'], burnt: ['燒焦的東西', 'burnt']
+    bone: ['白骨', 'meatRaw'], bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], pcake: ['鬆餅', 'pancakes'], burnt: ['燒焦的東西', 'burnt']
   };
   PW.CUT = { tom: 'tomC', cab: 'cabC', chz: 'chzC', mus: 'musC', oni: 'oniC', fish: 'fishC', pap: 'papC', flour: 'dough' };   // 麵粉在砧板上揉成麵團
   // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；tm：每種食物自己的時間（沒寫的用 time）；ask：每種食物要動手的時間（調火、翻面、攪拌）
