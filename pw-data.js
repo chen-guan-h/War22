@@ -94,7 +94,7 @@
     frain: { fu: 1, n: ['魅惑膽小菇'], c: 500, hp: 110, d: 125, cd: 1.5, b: 'b_c1', kind: 'shot', charm: 1, far: 1, s: '隨機射 7 種顏色，7 色打滿一定魅惑' },
     fgloom: { fu: 1, n: ['寒冰憂鬱菇'], c: 425, hp: 145, d: 46, cd: 1.5, r: 430, kind: 'fume', ice: 20, s: '冰霧打到全部怪物並減速，打 5 次就結凍' },
     ftt: { fu: 1, n: ['三線火炬樹樁'], c: 675, hp: 420, d: 85, cd: 1.4, b: 'b_pea', aoe: 34, kind: 'torch', spl: 1, s: '自己也會射上下兩層；豌豆、櫻桃子彈穿過去，1 顆變 3 顆火球' },
-    fsqt: { fu: 1, n: ['窩炬'], c: 300, hp: 380, d: 0, cd: 1, kind: 'torch', jmp: 60, s: '子彈穿過去變火球，每點燃 60 顆就跳出火焰倭瓜' },
+    fsqt: { fu: 1, n: ['窩炬'], c: 300, hp: 380, d: 0, cd: 1, kind: 'torch', jmp: 60, s: '子彈穿過去變火球，每點燃一定數量就跳出火焰倭瓜，等級越高越快' },
     fgear: { fu: 1, n: ['三線地刺射手'], c: 575, hp: 400, d: 79, cd: 1.5, b: 'b_gear', kind: 'gear', s: '上下兩層射貫穿齒輪；地面會刺，不會被咬' },
     fpnut: { fu: 1, n: ['豌豆堅果'], c: 175, hp: 1000, d: 20, cd: 1.5, b: 'b_nut', kind: 'shot', sk: 'multi', pc: 99, wl: 1, s: '血很厚，同時射出會貫穿的堅果' },
     ffnut: { fu: 1, n: ['火焰高堅果'], c: 250, hp: 1050, d: 45, cd: 1, kind: 'wall', wl: 1, brn: 1, s: '血很厚，咬它的怪物會被燒傷' },
@@ -111,7 +111,7 @@
   PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom', 'fjsq', 'fidoom', 'gift'];   // 全部一開始就能種
   PW.EV = [1, 5, 11, 18]; PW.EVS = 3;   // 進化等級；18 級以後每 3 級再進化一次，沒有上限
   PW.rank = function (lv) { var s = 0; PW.EV.forEach(function (l, i) { if (lv >= l) s = i; }); return lv >= 18 ? 3 + Math.floor((lv - 18) / PW.EVS) : s; }; PW.evLv = function (r) { return r < 4 ? PW.EV[r] : 18 + PW.EVS * (r - 3); };
-  // ---------- 進化技能：r＝進化幾次（二階＝1），沒有上限，越進化越強（機率、時間、距離有上限，才不會無限定住）。r<1 沒有；豌豆向日葵、寒冰憂鬱菇一融合就有 ----------
+  // ---------- 進化技能：r＝進化幾次（二階＝1），沒有上限，越進化越強（機率、時間、距離有上限，才不會無限定住）。r<1 沒有；融合植物一融合就有（究極櫻桃射手除外） ----------
   function cap(v, m) { return Math.min(m, v); }
   PW.EVO = {
     puff: function (r) { return { sp: { n: 1 + r, r: 90 + 8 * r, m: cap(0.45 + 0.05 * r, 1) } }; },
@@ -129,11 +129,17 @@
     nut: function (r) { return { ah: 0.35 + 0.05 * r, n: r > 4 ? 2 : 1, ps: { d: cap(50 + 10 * r, 200), t: Math.max(2, 5 - 0.25 * r) } }; },
     fgat: function (r) { return { ln: 1 + Math.floor((r - 1) / 3), m: 0.4, cr: 0.08 + 0.02 * r }; },
     fsunp: function (r) { return { tb: { t: 2.2, k: 1.2 + 0.2 * r, r: 70 + 6 * r } }; },
+    ftt: function (r) { return { as: cap(0.08 * r, 1.2), cb: cap(Math.floor((r + 1) / 2), 6), nb: cap(3 + Math.ceil(r / 2), 10) }; },
+    fsqt: function (r) { return { jm: Math.max(15, Math.round(60 / (1 + 0.12 * r))), cb: cap(1 + Math.floor((r + 1) / 2), 7) }; },
+    fgear: function (r) { return { gk: { c: cap(0.2 + 0.04 * r, 0.7), d: cap(20 + 4 * r, 80), s: cap(1.5 + 0.2 * r, 5) } }; },
+    fpnut: function (r) { return { pc: 3 + 2 * r, cb: cap(Math.floor((r + 1) / 2), 6) }; },
+    ffnut: function (r) { return { bn: { c: cap(0.35 + 0.06 * r, 0.9), n: 1 + r, d: 0.5 + 0.1 * r, t: cap(4 + 0.3 * r, 10), k: cap(20 + 4 * r, 90) } }; },
+    fcch: function (r) { return { bk: { n: 2 + r, d: cap(30 + 6 * r, 140) } }; },
     fgloom: function (r) { return { dz: { r: 60 + 8 * r, t: cap(6 + 0.8 * r, 16), h: cap(1 + 0.1 * r, 3) } }; }
   };
-  var EC = {}; PW.evo = function (k, r) { var f = PW.EVO[k]; if (!f || r < 1 && k !== 'fsunp' && k !== 'fgloom') return null; var id = k + r; return EC[id] || (EC[id] = f(r)); };
+  var EC = {}; PW.evo = function (k, r) { var f = PW.EVO[k]; if (!f || r < 1 && (!PW.PL[k].fu || k === 'fgat')) return null; var id = k + r; return EC[id] || (EC[id] = f(r)); };
   // 說明文字（帶目前的數字）
-  PW.evoT = function (k, r) { var e = PW.evo(k, r); if (!e) return ''; var p = function (v) { return Math.round(v * 100) + '%'; }, s = function (v) { return (+v.toFixed(1)) + ' 秒'; }; return { puff: function () { return '擴散：孢子再彈到 ' + e.sp.n + ' 隻，傷害 ' + p(e.sp.m); }, pea: function () { return '穿透：每發可打 ' + (e.pc + 1) + ' 隻'; }, cherry: function () { return '震暈：' + p(e.sn.c) + ' 機率，' + s(e.sn.t); }, ice: function () { return '冰凍：' + p(e.fr.c) + ' 機率，' + s(e.fr.t); }, scare: function () { return '同時打兩層，另一層傷害 ' + p(e.two); }, fume: function () { return '中毒：每秒 ' + p(e.po.d) + ' 傷害，' + s(e.po.t); }, three: function () { return '連擊：每次多射 ' + e.cb + ' 發'; }, spike: function () { return '擊退：' + p(e.kb.c) + ' 機率'; }, hypno: function () { return '被魅惑的怪會反過來打怪物 ' + s(e.al.t); }, cat: function () { return '鎖定最靠近廚房的怪，越近發射越多（最多多 ' + (3 + e.nr) + ' 發）'; }, torch: function () { return '火球擊退附近怪物'; }, sun: function () { return '附近植物爆擊率、攻速 +' + p(e.au); }, nut: function () { return '附近植物生命 +' + p(e.ah) + '；每 ' + s(e.ps.t) + '推開怪物'; }, fgat: function () { return '連擊：每發多打 ' + e.ln + ' 次，爆擊 +' + p(e.cr); }, fsunp: function () { return '打中 2.2 秒後爆炸，' + p(e.tb.k) + ' 範圍傷害'; }, fgloom: function () { return '打 5 次結凍一小片，' + s(e.dz.t) + '內要靠其他怪物解凍'; } }[k](); };
+  PW.evoT = function (k, r) { var e = PW.evo(k, r); if (!e) return ''; var p = function (v) { return Math.round(v * 100) + '%'; }, s = function (v) { return (+v.toFixed(1)) + ' 秒'; }; return { puff: function () { return '擴散：孢子再彈到 ' + e.sp.n + ' 隻，傷害 ' + p(e.sp.m); }, pea: function () { return '穿透：每發可打 ' + (e.pc + 1) + ' 隻'; }, cherry: function () { return '震暈：' + p(e.sn.c) + ' 機率，' + s(e.sn.t); }, ice: function () { return '冰凍：' + p(e.fr.c) + ' 機率，' + s(e.fr.t); }, scare: function () { return '同時打兩層，另一層傷害 ' + p(e.two) + '；射程內有頭目時全部打頭目'; }, ftt: function () { return '攻速 +' + p(e.as) + '，連擊多 ' + e.cb + ' 發，1 顆變 ' + e.nb + ' 顆火球'; }, fsqt: function () { return '每 ' + e.jm + ' 顆跳出倭瓜，連壓 ' + e.cb + ' 次'; }, fgear: function () { return p(e.gk.c) + ' 機率擊退並緩速 ' + s(e.gk.s); }, fpnut: function () { return '堅果貫穿 ' + (e.pc + 1) + ' 隻，連擊多 ' + e.cb + ' 發'; }, ffnut: function () { return '咬它的怪 ' + p(e.bn.c) + ' 機率被燒到跳開，波及 ' + e.bn.n + ' 隻，持續燒 ' + s(e.bn.t); }, fcch: function () { return '爆炸擊退 ' + e.bk.n + ' 隻'; }, fume: function () { return '中毒：每秒 ' + p(e.po.d) + ' 傷害，' + s(e.po.t); }, three: function () { return '連擊：每次多射 ' + e.cb + ' 發'; }, spike: function () { return '擊退：' + p(e.kb.c) + ' 機率'; }, hypno: function () { return '被魅惑的怪會反過來打怪物 ' + s(e.al.t); }, cat: function () { return '鎖定最靠近廚房的怪，越近發射越多（最多多 ' + (3 + e.nr) + ' 發）'; }, torch: function () { return '火球擊退附近怪物'; }, sun: function () { return '附近植物爆擊率、攻速 +' + p(e.au); }, nut: function () { return '附近植物生命 +' + p(e.ah) + '；每 ' + s(e.ps.t) + '推開怪物'; }, fgat: function () { return '連擊：每發多打 ' + e.ln + ' 次，爆擊 +' + p(e.cr); }, fsunp: function () { return '打中 2.2 秒後爆炸，' + p(e.tb.k) + ' 範圍傷害'; }, fgloom: function () { return '打 5 次結凍一小片，' + s(e.dz.t) + '內要靠其他怪物解凍'; } }[k](); };
   // 圖只到最終型態，之後用 +1、+2 表示：form＝哪一張圖、plus＝超過最終型態幾次
   PW.form = function (k, r) { return PW.PL[k].fu ? 0 : Math.min(r, PW.PL[k].n.length - 1); }; PW.plus = function (k, r) { return Math.max(0, r - PW.form(k, r)); }; PW.fname = function (k, r) { var u = PW.plus(k, r); return PW.PL[k].n[PW.form(k, r)] + (u ? '+' + u : ''); };
   PW.lvOf = function (n) { return 1 + Math.floor(Math.pow(n / 1.6, 1 / 1.7) + 1e-9); }; PW.needOf = function (lv) { return 1.6 * Math.pow(lv - 1, 1.7); };
