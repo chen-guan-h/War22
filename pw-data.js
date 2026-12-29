@@ -3,11 +3,11 @@
 // ==========================================================================
 (function (root) {
   var PW = root.PW = root.PW || {};
-  // ---------- 地圖：整張一個畫面看完。左邊廚房三層、中間植物兩層（間距 106.5）、右邊怪物進攻區；廚房以右的寬度會依螢幕比例伸縮，剛好填滿；廚房一、二樓直接走得到植物區 ----------
-  PW.W = 1950; PW.H = 388; PW.FL = { 3: 120, 2: 240, 1: 372 }; PW.KX = 600; PW.LEAK = 611; PW.NS = 10;   // NS＝每層幾格植物
+  // ---------- 地圖：整張一個畫面看完。左邊廚房三層、中間植物兩層（每層 9 格）、右邊怪物進攻區；廚房以右的寬度會依螢幕比例伸縮，剛好填滿；廚房一、二樓直接走得到植物區 ----------
+  PW.W = 1950; PW.H = 388; PW.FL = { 3: 120, 2: 240, 1: 372 }; PW.KX = 600; PW.LEAK = 611; PW.NS = 9;   // NS＝每層幾格植物
   PW.LANE = [2, 1];   // 0＝第二層、1＝第一層
-  PW.SX = function (i) { return 652 + (i % PW.NS) * 106.5; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
-  PW.ROPES = [{ x: 404, a: 3, b: 2, k: 'rope' }, { x: 184, a: 2, b: 1, k: 'rope' }, { x: 618, a: 2, b: 1, k: 'ladder' }];
+  PW.SX = function (i) { return 652 + (i % PW.NS) * 119.8; }; PW.SL = function (i) { return i < PW.NS ? 0 : 1; };
+  PW.ROPES = [{ x: 394, a: 3, b: 2, k: 'rope' }, { x: 184, a: 2, b: 1, k: 'rope' }, { x: 618, a: 2, b: 1, k: 'ladder' }];
   // 戶外台階：h＝疊起來的稻草堆（兩階）；x＝中心（地圖座標）、dx＝畫面上往右偏多少、w＝畫面寬。從下面跳得上去，下＋跳可以往下
   PW.STAIR = [{ k: 'h', x: 740, y: 326, dx: 0, w: 140 }, { k: '', x: 740, y: 286, dx: 4, w: 82 }];
   PW.STAIR.forEach(function (s, i) { s.id = 4 + i; });
@@ -20,13 +20,17 @@
     bmilk: ['香蕉牛奶', 'frappe'], smilk: ['草莓冰沙', 'soda'], soup: ['蘑菇濃湯', 'bowlSoup'], pizza: ['披薩', 'pizza'], stew: ['海鮮燉飯', 'panStew'], skew: ['烤串', 'skewerVegetables'], cake: ['蛋糕', 'cake'], pcake: ['鬆餅', 'pancakes'], burnt: ['燒焦的東西', 'burnt']
   };
   PW.CUT = { tom: 'tomC', cab: 'cabC', chz: 'chzC', mus: 'musC', oni: 'oniC', fish: 'fishC', pap: 'papC', flour: 'dough' };   // 麵粉在砧板上揉成麵團
-  // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；ask：每種食物要動手的時間（調火、翻面、攪拌）
+  // 設備：做法 [需要的東西, 做出來的]；time：[可以拿, 最佳開始, 最佳結束, 燒焦]；tm：每種食物自己的時間（沒寫的用 time）；ask：每種食物要動手的時間（調火、翻面、攪拌）
   PW.DEV = {
-    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK'], [['dough', 'milk'], 'pcake']], time: [6.5, 8.5, 11.5, 17], ask: { eggK: [[2.4, 4.6, '翻面'], [5.4, 7.4, '轉小火']], bacK: [[1.6, 3.6, '轉大火'], [4.4, 6.6, '翻面']], meatK: [[1.2, 3, '轉大火'], [3.7, 5.5, '翻面'], [6.2, 8, '轉小火']], sauK: [[2, 3.9, '翻面'], [4.8, 6.7, '翻面']], pcake: [[1.6, 3.5, '轉小火'], [4.4, 6.5, '翻面']] } },
-    pot: { n: '湯鍋', make: [[['musC', 'oniC'], 'soup'], [['rice'], 'riceK'], [['rice', 'fishC', 'papC'], 'stew']], time: [11, 14, 19, 28], ask: { soup: [[3, 6.5, '攪拌'], [8.5, 12, '攪拌']], riceK: [[4, 9, '攪拌']], stew: [[3, 6.5, '攪拌'], [8.5, 12, '攪拌']] } },
+    pan: { n: '平底鍋', make: [[['egg'], 'eggK'], [['bac'], 'bacK'], [['meat'], 'meatK'], [['sau'], 'sauK'], [['dough', 'milk'], 'pcake']], time: [6.5, 8.5, 11.5, 17], tm: { eggK: [5, 6.5, 9, 13.5], bacK: [6, 7.5, 10, 15], pcake: [7, 9, 12, 17.5], sauK: [8.5, 10.5, 13.5, 20], meatK: [10, 12.5, 15.5, 23] },
+      ask: { eggK: [[1.6, 3.4, '翻面'], [4, 5.9, '轉小火']], bacK: [[1.4, 3.3, '轉大火'], [4, 6, '翻面']], pcake: [[1.7, 3.7, '轉小火'], [4.7, 6.9, '翻面']], sauK: [[2.4, 4.6, '翻面'], [5.9, 8.2, '翻面']], meatK: [[1.6, 3.6, '轉大火'], [5, 7.2, '翻面'], [8.7, 11, '轉小火']] } },
+    pot: { n: '湯鍋', make: [[['musC', 'oniC'], 'soup'], [['rice'], 'riceK'], [['rice', 'fishC', 'papC'], 'stew']], time: [11, 14, 19, 28], tm: { soup: [9, 11.5, 16, 24], riceK: [13, 16, 21, 31], stew: [17, 21, 27, 39] },
+      ask: { soup: [[2.5, 5.5, '攪拌'], [6.7, 9.8, '攪拌']], riceK: [[4.5, 10, '攪拌']], stew: [[4, 8, '攪拌'], [11, 15.5, '攪拌']] } },
     oven: { n: '烤箱', make: [[['dough', 'tomC', 'chzC'], 'pizza'], [['tur'], 'turK'], [['meat', 'papC', 'oniC'], 'skew'], [['dough', 'egg', 'milk'], 'cake']], time: [12, 15, 18.5, 25] },
     blend: { n: '果汁機', make: [[['ban', 'milk'], 'bmilk'], [['str', 'milk'], 'smilk']] }
   };
+  // 時間倍率：煎 ×2、燉煮 ×3、烤箱 ×2（上面寫的是基準秒數）
+  PW.TK = { pan: 2, pot: 3, oven: 2 }; Object.keys(PW.TK).forEach(function (d) { var D = PW.DEV[d], k = PW.TK[d], m = function (v) { return Math.round(v * k * 10) / 10; }; D.time = D.time.map(m); if (D.tm) Object.keys(D.tm).forEach(function (o) { D.tm[o] = D.tm[o].map(m); }); if (D.ask) Object.keys(D.ask).forEach(function (o) { D.ask[o].forEach(function (a) { a[0] = m(a[0]); a[1] = m(a[1]); }); }); });
   // 食材價錢（從食材箱拿出來就扣錢，沒動過放回去會退）
   PW.PR = { egg: 5, ban: 4, milk: 6, bread: 5, chz: 10, tom: 8, cab: 10, bag: 5, oni: 8, sau: 13, mus: 22, bun: 5, meat: 22, rice: 12, fish: 30, flour: 26, str: 20, tur: 34, pap: 30, bac: 25 };
   // ---------- 料理：全部一開始就開放。p＝哪一種植物的主食（只有它吃）；ty＝輔助料理（每種植物都能吃，一株總共 5 份，滿了就不能再餵）；tr 難度 ----------
@@ -52,10 +56,12 @@
   PW.STAR = [0, 40, 62, 80, 93]; PW.POW = [0, 1, 2, 4, 7, 12]; PW.QN = ['', '普通', '不錯', '美味', '極品', '完美'];
   PW.starOf = function (q) { var s = 1; for (var i = 1; i < 5; i++) if (q >= PW.STAR[i]) s = i + 1; return s; };
   // ---------- 廚房配置：20 個食材箱，三樓 14 個、二樓 6 個 ----------
-  var ST = PW.ST = []; function add(t, x, f, k) { ST.push({ i: ST.length, t: t, x: x, f: f, k: k }); }
-  ['egg', 'tom', 'cab', 'ban', 'milk', 'bread', 'chz', 'bac', 'str', 'mus', 'oni', 'bun', 'meat', 'rice'].forEach(function (k, i) { add('crate', 16 + i * 27.5, 3, k); }); [440, 484, 528].forEach(function (x) { add('board', x, 3); }); add('blend', 573, 3);
+  var ST = PW.ST = []; function add(t, x, f, k, w) { ST.push({ i: ST.length, t: t, x: x, f: f, k: k, w: w || 44 }); }   // w＝櫃子寬
+  ['egg', 'tom', 'cab', 'ban', 'milk', 'bread', 'chz', 'bac', 'str', 'mus', 'oni', 'bun', 'meat', 'rice'].forEach(function (k, i) { add('crate', 14 + i * 26.4, 3, k); }); [434, 491, 548].forEach(function (x) { add('board', x, 3, 0, 57); }); add('blend', 588, 3, 0, 24);
   ['fish', 'flour', 'bag', 'sau', 'tur', 'pap'].forEach(function (k, i) { add('crate', 16 + i * 27.5, 2, k); }); [['oven', 222], ['oven', 266], ['pot', 310], ['pot', 354], ['pan', 444], ['pan', 488], ['pan', 532], ['plates', 575]].forEach(function (a) { add(a[0], a[1], 2); });
-  [['trash', 22], ['blend', 66], ['counter', 110], ['counter', 154], ['season', 222], ['counter', 266], ['counter', 310], ['counter', 354]].forEach(function (a) { add(a[0], a[1], 1); }); [424, 461, 498, 535, 572].forEach(function (x) { add('pass', x, 1); });
+  [['trash', 20], ['blend', 60], ['counter', 100], ['counter', 140], ['season', 220], ['counter', 260], ['counter', 300], ['counter', 340]].forEach(function (a) { add(a[0], a[1], 1, 0, 40); }); [434, 470, 506, 542, 578].forEach(function (x) { add('pass', x, 1); }); add('rack', 387, 1, 0, 50);   // 備料架：切好的 8 種各放 20 份（放在最後面，舊紀錄的編號才不會跑掉）
+  // 一份要切幾刀：照食材大小；揉一份麵團要搖幾下
+  PW.CUTN = { tom: 6, cab: 10, chz: 4, mus: 4, oni: 8, fish: 6, pap: 8 }; PW.KNN = 4;
   // 每樣東西是怎麼來的、一份料理的食材費
   PW.SRC = (function () { var o = {}; Object.keys(PW.CUT).forEach(function (a) { o[PW.CUT[a]] = [a]; }); Object.keys(PW.DEV).forEach(function (d) { PW.DEV[d].make.forEach(function (m) { o[m[1]] = m[0]; }); }); return o; })();
   PW.raws = function (k) { return PW.SRC[k] ? [].concat.apply([], PW.SRC[k].map(PW.raws)) : [k]; }; PW.RE.forEach(function (r) { r.co = [].concat.apply([], r.c.map(PW.raws)).reduce(function (a, k) { return a + PW.PR[k]; }, 0); });
@@ -103,8 +109,34 @@
   // 每種植物吃哪些主食：融合植物兩種材料的主食都吃
   PW.EATS = {}; Object.keys(PW.PL).forEach(function (k) { var F = PW.FU[k], L = F ? [F[0], F[2]] : [k]; PW.EATS[k] = L.filter(function (z, i) { return PW.EAT[z] != null && L.indexOf(z) === i; }).map(function (z) { return PW.EAT[z]; }); if (F) PW.EAT[k] = PW.EATS[k].slice().sort(function (a, b) { return PW.RE[b].tr - PW.RE[a].tr; })[0]; });
   PW.PORD = ['puff', 'sun', 'nut', 'pea', 'spike', 'scare', 'chomp', 'ice', 'torch', 'fume', 'hypno', 'three', 'cherry', 'cat', 'mine', 'squash', 'frost', 'bomb', 'jala', 'doom', 'fjsq', 'fidoom', 'gift'];   // 全部一開始就能種
-  PW.EV = [1, 5, 11, 18];   // 進化等級
-  PW.lvOf = function (n) { return Math.min(99, 1 + Math.floor(Math.pow(n / 1.6, 1 / 1.7))); }; PW.needOf = function (lv) { return 1.6 * Math.pow(lv - 1, 1.7); };
+  PW.EV = [1, 5, 11, 18]; PW.EVS = 3;   // 進化等級；18 級以後每 3 級再進化一次，沒有上限
+  PW.rank = function (lv) { var s = 0; PW.EV.forEach(function (l, i) { if (lv >= l) s = i; }); return lv >= 18 ? 3 + Math.floor((lv - 18) / PW.EVS) : s; }; PW.evLv = function (r) { return r < 4 ? PW.EV[r] : 18 + PW.EVS * (r - 3); };
+  // ---------- 進化技能：r＝進化幾次（二階＝1），沒有上限，越進化越強（機率、時間、距離有上限，才不會無限定住）。r<1 沒有；豌豆向日葵、寒冰憂鬱菇一融合就有 ----------
+  function cap(v, m) { return Math.min(m, v); }
+  PW.EVO = {
+    puff: function (r) { return { sp: { n: 1 + r, r: 90 + 8 * r, m: cap(0.45 + 0.05 * r, 1) } }; },
+    pea: function (r) { return { pc: r }; },
+    cherry: function (r) { return { sn: { c: cap(0.15 + 0.05 * r, 0.6), t: cap(0.8 + 0.1 * r, 2) } }; },
+    ice: function (r) { return { fr: { c: cap(0.12 + 0.04 * r, 0.5), t: cap(1.2 + 0.15 * r, 3) } }; },
+    scare: function (r) { return { two: cap(0.55 + 0.08 * r, 1.5) }; },
+    fume: function (r) { return { po: { d: 0.2 + 0.05 * r, t: cap(4 + 0.3 * r, 10) } }; },
+    three: function (r) { return { cb: Math.floor((r + 1) / 2), m: 0.5 }; },
+    spike: function (r) { return { kb: { c: cap(0.3 + 0.03 * r, 0.7), d: cap(24 + 5 * r, 90) } }; },
+    hypno: function (r) { return { al: { t: cap(4 + 0.5 * r, 12), m: 1 + 0.15 * r } }; },
+    cat: function (r) { return { nr: Math.floor(r / 3) }; },
+    torch: function (r) { return { tk: { r: 36 + 5 * r, d: cap(12 + 3 * r, 60) } }; },
+    sun: function (r) { return { au: cap(0.17 + 0.03 * r, 0.6), n: r > 4 ? 2 : 1 }; },
+    nut: function (r) { return { ah: 0.35 + 0.05 * r, n: r > 4 ? 2 : 1, ps: { d: cap(50 + 10 * r, 200), t: Math.max(2, 5 - 0.25 * r) } }; },
+    fgat: function (r) { return { ln: 1 + Math.floor((r - 1) / 3), m: 0.4, cr: 0.08 + 0.02 * r }; },
+    fsunp: function (r) { return { tb: { t: 2.2, k: 1.2 + 0.2 * r, r: 70 + 6 * r } }; },
+    fgloom: function (r) { return { dz: { r: 60 + 8 * r, t: cap(6 + 0.8 * r, 16), h: cap(1 + 0.1 * r, 3) } }; }
+  };
+  var EC = {}; PW.evo = function (k, r) { var f = PW.EVO[k]; if (!f || r < 1 && k !== 'fsunp' && k !== 'fgloom') return null; var id = k + r; return EC[id] || (EC[id] = f(r)); };
+  // 說明文字（帶目前的數字）
+  PW.evoT = function (k, r) { var e = PW.evo(k, r); if (!e) return ''; var p = function (v) { return Math.round(v * 100) + '%'; }, s = function (v) { return (+v.toFixed(1)) + ' 秒'; }; return { puff: function () { return '擴散：孢子再彈到 ' + e.sp.n + ' 隻，傷害 ' + p(e.sp.m); }, pea: function () { return '穿透：每發可打 ' + (e.pc + 1) + ' 隻'; }, cherry: function () { return '震暈：' + p(e.sn.c) + ' 機率，' + s(e.sn.t); }, ice: function () { return '冰凍：' + p(e.fr.c) + ' 機率，' + s(e.fr.t); }, scare: function () { return '同時打兩層，另一層傷害 ' + p(e.two); }, fume: function () { return '中毒：每秒 ' + p(e.po.d) + ' 傷害，' + s(e.po.t); }, three: function () { return '連擊：每次多射 ' + e.cb + ' 發'; }, spike: function () { return '擊退：' + p(e.kb.c) + ' 機率'; }, hypno: function () { return '被魅惑的怪會反過來打怪物 ' + s(e.al.t); }, cat: function () { return '鎖定最靠近廚房的怪，越近發射越多（最多多 ' + (3 + e.nr) + ' 發）'; }, torch: function () { return '火球擊退附近怪物'; }, sun: function () { return '附近植物爆擊率、攻速 +' + p(e.au); }, nut: function () { return '附近植物生命 +' + p(e.ah) + '；每 ' + s(e.ps.t) + '推開怪物'; }, fgat: function () { return '連擊：每發多打 ' + e.ln + ' 次，爆擊 +' + p(e.cr); }, fsunp: function () { return '打中 2.2 秒後爆炸，' + p(e.tb.k) + ' 範圍傷害'; }, fgloom: function () { return '打 5 次結凍一小片，' + s(e.dz.t) + '內要靠其他怪物解凍'; } }[k](); };
+  // 圖只到最終型態，之後用 +1、+2 表示：form＝哪一張圖、plus＝超過最終型態幾次
+  PW.form = function (k, r) { return PW.PL[k].fu ? 0 : Math.min(r, PW.PL[k].n.length - 1); }; PW.plus = function (k, r) { return Math.max(0, r - PW.form(k, r)); }; PW.fname = function (k, r) { var u = PW.plus(k, r); return PW.PL[k].n[PW.form(k, r)] + (u ? '+' + u : ''); };
+  PW.lvOf = function (n) { return 1 + Math.floor(Math.pow(n / 1.6, 1 / 1.7) + 1e-9); }; PW.needOf = function (lv) { return 1.6 * Math.pow(lv - 1, 1.7); };
   // ---------- 怪物：每 5 波換一批；[代號, 名稱, 血, 速度, 攻擊, 飛] ----------
   var m = PW.MOB = {}; function M(k, n, h, s, a, f) { m[k] = { n: n, h: h, s: s, a: a, f: f ? 1 : 0 }; }
   M('snail', '嫩寶', .8, 24, .7); M('bluesnail', '藍寶', 1, 26, .8); M('shroom', '菇菇寶貝', 1, 28, .9); M('redsnail', '紅寶', 1.2, 27, 1); M('stump', '木妖', 1.4, 24, 1); M('210100', '綠水靈', 1, 32, .9); M('mush', '菇菇仔', 1.1, 30, 1);
