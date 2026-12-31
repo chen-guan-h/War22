@@ -1,5 +1,5 @@
 // ==========================================================================
-// 植物戰爭：地底左邊的兩隻棕白兔（圖改自 rabbit-desktop-pet，MIT 授權；轉成日系賽璐璐風）
+// 植物戰爭：地底左邊的兩隻棕白兔（圖：玩家提供的動作圖）
 //   照真的兔子過日子：大半時間在窩裡睡、醒來先伸懶腰再洗臉、餓了去廚房一樓找菜葉和水果吃、
 //   吃飽亂跑亂跳、聽到腳步聲先站起來看、有人衝過來就逃回洞裡、有人安靜站在旁邊會過去聞
 //   房主計算，其他人照著畫
@@ -7,7 +7,7 @@
 (function (G) {
   var PW = G.PW, F = PW.FL, HX = 184, AX = 14, W0 = 88, W1 = 152;   // HX＝廚房的洞；AX＝窩裡的洞；窩的座標：0–60 是通道，60–176 是房間
   // 每個動作平常做多久（秒）。速度照真的兔子：慢跳時後腳著地約 0.4 秒、整步 0.6 秒；奔跑每秒 3.6～3.8 步；嚼東西每秒 2 下；睡著時每分鐘呼吸 36 下
-  var M = PW.WBM = { idle: 2.5, beg: 1.8, doze: 4.6, stand: 3, paws: 2.6, ear: 2.4, wash: 4.6, str: 3.5, look: 2.6, sleep: 20, eat: 3, turn: 0.59, pet: 3, wake: 1.4, dn: 0.5, sn: 1.2, up: 0.48, cr: 0.4, lop: 0.6, hop: 0.7, sA: 0.4, gA: 0.3, gB: 0.3, e4: 0.17, e0: 0.13, lick: 5 };
+  var M = PW.WBM = { idle: 2.5, beg: 1.8, doze: 4.6, stand: 3, paws: 2.6, ear: 2.4, wash: 4.6, str: 3.5, look: 2.6, sleep: 20, eat: 3, turn: 0.9, pet: 3, wake: 1.4, dn: 0.5, sn: 1.2, up: 0.48, cr: 0.4, lop: 0.6, hop: 0.7, sA: 0.4, gA: 0.3, gB: 0.3, e4: 0.17, e0: 0.13, lick: 5 };
   var MIN = { eat: 1.65, stand: 1.4, paws: 1.3, wash: 1.6, ear: 1.4, pet: 1.5, look: 1, beg: 1, str: 3.2 };   // 再趕也不能比這個快
   var VEG = { cab: 1, cabC: 1, tom: 1, tomC: 1, ban: 1, str: 1, pap: 1, papC: 1 };   // 兔子吃的：菜葉和水果（洋蔥、肉、麵包不吃）
   function rnd(a, b) { return a + Math.random() * (b - a); } function pick(L) { return L[Math.floor(Math.random() * L.length)]; } function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -16,24 +16,23 @@
   // ---------- 腳帶動身體 ----------
   // 每段：[姿勢甲, 姿勢乙, 從, 到, 踩著地的那隻腳往後推了多少, 那隻腳在圖上的高度（甲、乙）, 飛行占比]
   // 腳踩著地時，身體只能前進「腳往後推」的距離，所以腳不會滑；剩下的路程都在空中完成
-  var A1 = [['r1', 'r2', 0, 1, 9.5, 0.7, 2.9], ['r2', 'r3', 0, 1, 2.5, 2.9, 5.3], ['r3', 'r4', 0, 1, 0, 5.3, 2.8, 1]], GT = {
-    sA: [['I', 'r1', 0, 1, 0, 0.5, 0.7, 0, 'i']].concat(A1), gA: [['r0', 'r1', 0, 1, 0.8, 1.2, 0.7]].concat(A1),
-    gB: [['r4', 'r5', 0, 1, 3.4, 2.8, 1.8], ['r5', 'r6', 0, 1, 0, 1.8, 0.3, 0.25], ['r6', 'r7', 0, 1, 14.5, 0.3, 5.1], ['r7', 'r0', 0, 0.55, 0, 5.1, 3, 1], ['r7', 'r0', 0.55, 1, 4.6, 3, 1.2]],
-    e4: [['r4', 'I', 0, 1, 2.4, 2.8, 0.5, 0, 'o']], e0: [['r0', 'I', 0, 1, 0.6, 1.2, 0.5, 0, 'o']] }; GT.lop = GT.sA.concat(GT.e4); GT.hop = GT.lop;
+  var UP2 = [['r0', 'r3', 0, 1, 8.7, 0, 0], ['r3', 'r4', 0, 1, 0, 0, 0, 1]], GT = {
+    sA: [['I', 'r0', 0, 1, 0, 0, 0, 0, 'i']].concat(UP2), gB: [['r4', 'r0', 0, 1, 8.7, 0, 0]].concat(UP2), gA: UP2,
+    e4: [['r4', 'I', 0, 1, 2, 0, 0, 0, 'o']], e0: [['r0', 'I', 0, 1, 0, 0, 0, 0, 'o']] }; GT.lop = GT.sA.concat(GT.e4); GT.hop = GT.lop;
   var SUM = {}; Object.keys(GT).forEach(function (k) { SUM[k] = GT[k].reduce(function (a, g) { return a + g[4]; }, 0); });
   var GC = {}, GN = 0;
   // 算出這一步每一段的時間、前進多少、離地多高。d＝這一步的距離，v＝速度
   function gait(an, d, v, sz, lw) { var k = an + d + '|' + v + '|' + sz + (lw || ''), R = GC[k]; if (R) return R; if (++GN > 300) { GC = {}; GN = 1; } R = { L: [] }; var t = 0, x = 0;
-    if (an === 'cr') { var T = v, u = clamp(0.6 + 0.04 * (d / sz - 8), 0.5, 0.86), m = d * 0.6; R.L = [{ a: 'f2', b: 'r7', u0: 0, u1: u, t0: 0, d: T * 0.5, x0: 0, dx: m, h: 0, e: 's', c: 2 }, { a: 'f2', b: 'r7', u0: u, u1: 0, t0: T * 0.5, d: T * 0.5, x0: m, dx: d - m, h: 0, e: 's', c: 1 }]; R.T = T; return GC[k] = R; }   // 小步：後腳踩住把身體往前推，前腳搆到了換前腳踩住、後腳跟上
+    if (an === 'cr') { var T = v, u = clamp(0.6 + 0.04 * (d / sz - 8), 0.5, 0.86), m = d * 0.6; R.L = [{ a: 'f2', b: 'f4', u0: 0, u1: u, t0: 0, d: T * 0.5, x0: 0, dx: m, h: 0, e: 's', c: 2 }, { a: 'f2', b: 'f4', u0: u, u1: 0, t0: T * 0.5, d: T * 0.5, x0: m, dx: d - m, h: 0, e: 's', c: 1 }]; R.T = T; return GC[k] = R; }   // 小步：後腳踩住把身體往前推，前腳搆到了換前腳踩住、後腳跟上
     var ks = Math.min(1, d / (SUM[an] * sz || 1)) || 1; if (an === 'e4' || an === 'e0') ks = 1; var air = Math.max(0, d - SUM[an] * sz), w = GT[an].reduce(function (a, g) { return a + (g[7] || 0); }, 0);
-    GT[an].forEach(function (g) { var dx = g[7] ? air * g[7] / w : g[4] * sz * ks, q = Math.max(0.026, dx / v), h = 0, e = g[8] || ''; if (e === 'i') q = clamp(12 / v, 0.06, 0.15); else if (e === 'o') q = clamp(16 / v, 0.09, 0.19); else if (g[1] === 'r2' && (an === 'sA' || an === 'lop' || an === 'hop')) { q = clamp(1.7 * dx / v, 0.05, 0.24); e = 'a'; } if (g[7] && an === 'hop') q = 0.25; if (g[7]) h = lw ? (g[7] === 1 ? 2.2 : 0) : Math.min(an === 'hop' ? 10 : 6, Math.max(g[7] === 1 ? 3 : 0, 1245 * q * q / 8));
+    GT[an].forEach(function (g) { var dx = g[7] ? air * g[7] / w : g[4] * sz * ks, q = Math.max(0.026, dx / v), h = 0, e = g[8] || ''; if (e === 'i') q = clamp(12 / v, 0.06, 0.15); else if (e === 'o') q = clamp(16 / v, 0.09, 0.19); else if (g[0] === 'r0' && (an === 'sA' || an === 'lop' || an === 'hop')) { q = clamp(1.7 * dx / v, 0.05, 0.24); e = 'a'; } if (g[7] && an === 'hop') q = 0.25; if (g[7]) h = lw ? (g[7] === 1 ? 2.2 : 0) : Math.min(an === 'hop' ? 10 : 6, Math.max(g[7] === 1 ? 3 : 0, 1245 * q * q / 8));
       R.L.push({ a: g[0], b: g[1], u0: g[2], u1: g[3], t0: t, d: q, x0: x, dx: dx, y0: g[5], y1: g[6], h: h, e: e, air: g[7] ? 1 : 0 }); t += q; x += dx; }); R.T = t; R.X = x; return GC[k] = R; }
-  function gAt(R, t) { t = clamp(t, 0, R.T - 1e-5); var i = 0, L = R.L; while (i < L.length - 1 && t >= L[i].t0 + L[i].d) i++; var g = L[i], u = (t - g.t0) / g.d; if (g.e === 's' || g.e === 'i') u = u * u * (3 - 2 * u); else if (g.e === 'a') u = u * (0.35 + 0.65 * u); else if (g.e === 'o') u = 1 - (1 - u) * (1 - u); var pu = g.u0 + (g.u1 - g.u0) * u; return { p: [g.a, g.b, pu], x: g.x0 + g.dx * (g.c === 2 ? clamp((pu - 0.36) / (g.u1 - 0.36), 0, 1) : u), y: g.c ? 0.3 + Math.min(4.6, 8 * pu) : g.y0 + (g.y1 - g.y0) * u - 4 * g.h * u * (1 - u), air: g.air }; }
+  function gAt(R, t) { t = clamp(t, 0, R.T - 1e-5); var i = 0, L = R.L; while (i < L.length - 1 && t >= L[i].t0 + L[i].d) i++; var g = L[i], u = (t - g.t0) / g.d; if (g.e === 's' || g.e === 'i') u = u * u * (3 - 2 * u); else if (g.e === 'a') u = u * (0.35 + 0.65 * u); else if (g.e === 'o') u = 1 - (1 - u) * (1 - u); var pu = g.u0 + (g.u1 - g.u0) * u; return { p: [g.a, g.b, pu], x: g.x0 + g.dx * u, y: g.c ? 0 : g.y0 + (g.y1 - g.y0) * u - 4 * g.h * u * (1 - u), air: g.air }; }
   function gOf(b) { return gait(b.an, b.d, b.v, b.s, b.z === 0 && b.a < 96 ? 1 : 0); }   // 通道裡用一樣的跳法，只是跳得低
   function isG(an) { return an === 'cr' || !!GT[an]; }
   // ---------- 換動作 ----------
-  var END = { sA: 'r4', gA: 'r4', gB: 'r0', cr: 'f2', dn: 'f2', sn: 'f2', sleep: 'z', doze: 'z' };   // 做完停在什麼姿勢（沒列的都是坐著）
-  function act(b, an, l) { var o = b.t - b.l; b.an = an; b.t = o > 0 && o < 0.06 ? o : 0; b.l = Math.max(MIN[an] || 0, l == null ? M[an] : l); b.a = b.x; b.d = 0; b.v = 0; b.po = END[an] || 'I'; b.n = (b.n + 1) % 100; }   // n 每換一次加 1，隊友那邊才知道換了
+  var END = { sA: 'r4', gA: 'r4', gB: 'r4', cr: 'f2', dn: 'f2', sn: 'f2', sleep: 'z', doze: 'z' };   // 做完停在什麼姿勢（沒列的都是坐著）
+  function act(b, an, l) { if (an === 'wake') b.cz = 0; var o = b.t - b.l; b.an = an; b.t = o > 0 && o < 0.06 ? o : 0; b.l = Math.max(MIN[an] || 0, l == null ? M[an] : l); b.a = b.x; b.d = 0; b.v = 0; b.po = END[an] || 'I'; b.n = (b.n + 1) % 100; }   // n 每換一次加 1，隊友那邊才知道換了
   function go(b, an, d, v) { act(b, an, 1); b.d = Math.round(d * 10) / 10; b.v = Math.round(v * 100) / 100; b.l = gOf(b).T; }
   // 排一串要做的事：['go', x, 走法]、['a', 動作, 秒]、['face', x]、['in']、['out']。qk＝嚇到，馬上收
   function plan(b, L, qk) { b.L = L; b.cur = null; if (isG(b.an) || b.t >= b.l) return; if (b.an === 'sleep' || b.an === 'doze') { act(b, 'wake', qk ? 0.5 : 0.9); return; } if (b.an === 'turn') return; if (b.po === 'f2') { act(b, 'up', qk ? 0.2 : 0.4); return; } if (b.an !== 'idle' && b.an !== 'wake') act(b, 'idle', qk ? 0.15 : 0.26); else if (b.an === 'idle') b.l = b.t; }   // 做到一半被打斷：先收回坐姿；腳在空中就等落地
@@ -58,14 +57,15 @@
   function PD(b, p, k) { return CP(b, p) + (k > 0.8 ? rnd(-6, 4) : k > 0.45 ? rnd(-3, 13) : rnd(8, 36)); }
   // 今天有多敏感：每十幾秒變一次，影響多遠就注意到、多近就跑開
   function rd(S, b) { if (S.t > (b.rt || 0)) { b.rt = S.t + rnd(8, 20); b.rk = rnd(0.75, 1.3) * (1.12 - 0.2 * b.bo) * (1 + 0.25 * (S.rt.hb || 0)); } return b.rk; }
-  function LK(b, o) { return 17.8 * b.s + (o.po === 'z' ? 17.5 : 15.4) * o.s; } function SL(b, o) { return 19.4 * (b.s + o.s); }
+  // 圖上量的：舔的時候嘴巴伸到 14.2；對方縮著時頭頂在 12.5、背在 9。縮成一團時前面 13.8、後面 15.4；坐著時前面 17.4、後面 19
+  function LK(b, o) { return 14.2 * b.s + (o.po === 'z' && (b.x - o.x) * o.f < 0 ? 9 : 12.5) * o.s; } function SL(b, o) { var d = o.x > b.x ? 1 : -1; return (b.f === d ? 13.8 : 15.4) * b.s + (o.po === 'z' || o.an === 'pet' || o.an === 'doze' ? (o.f === -d ? 13.8 : 15.4) : o.f === -d ? 17.4 : 19) * o.s; }
   function busy(o) { return o.z === 1 || o.z === 0 && o.x < 80; }
   function pass(S, b, o) { b.pr = o.pr = Math.max(b.pr || 0, S.t + 2); }   // 兩隻互相可穿過，直到完全分開
   // 走下一步。回傳 1＝到了
   function move(b, c, S, o) { var x = c[1], st = c[2], r = x - b.x, ar = Math.abs(r), dir = r > 0 ? 1 : -1, w = WK[st] || WK.walk, up = b.po === 'r4' || b.po === 'r0', fast = st === 'run' || st === 'flee', tun = b.z === 0 && (b.x < 76 || x < 76);
     if (ar < (tun ? 4 : 6) || c[3] && ar < c[3]) { if (up) { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); return 0; } return 1; }
     if (b.po === 'z') { act(b, 'wake', 0.6); return 0; }
-    if (dir !== b.f) { if (up) go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); else if (b.po === 'f2') act(b, 'up', fast ? 0.22 : 0.4); else act(b, 'turn', fast ? 0.3 : rnd(0.5, 0.72)); return 0; }
+    if (dir !== b.f) { if (up) go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); else if (b.po === 'f2') act(b, 'up', fast ? 0.22 : 0.4); else act(b, 'turn', fast ? rnd(0.3, 0.4) : rnd(0.75, 1.1)); return 0; }
     var ob = front(S, b, o, dir), tg = ar, must = c.m || x === HX || x === AX;
     if (ob && ob.k === 'r' && tg > ob.g) { if (tg < ob.g + ob.ct * 2 && !must) { if (ob.g < 7) { if (up) { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); return 0; } return 1; } ar = ob.g; }   // 要去的地方有另一隻：停在牠旁邊，身體貼著
       else if (st === 'flee') { pass(S, b, o); ob = null; }   // 逃命時不等
@@ -174,7 +174,7 @@
     if (b.on !== m.i) { b.on = m.i; plan(b, [], 1); } b.L = []; b.cur = ['go', clamp(m.x + (b.x < m.x ? -13 : 13), 24, 572), 'run', 5]; if (md < 34) PW.ratScare(S, m); }
   // ---------- 一格 ----------
   function next(S, b, o) { var dx = b.x - o.x, same = b.z === o.z; if (b.hold > S.t && b.po === 'I' && !b.fl) { act(b, 'idle', 0.3); return; }
-    if (!b.cur && (!b.L.length || b.L[0][0] === 'a') && b.po !== 'z' && !b.fl) { if (same && b.z !== 1 && Math.abs(dx) < CB(b, o) - 9 && (o.po === 'z' || !o.v)) { var A0 = b.z ? 26 : R0, A1 = b.z ? 570 : R1, sd = dx || b.s - o.s < 0 ? (dx < 0 ? -1 : 1) : -1, tx = o.x + sd * CB(b, o); if (tx < A0 - 2 || tx > A1 + 2) tx = o.x - sd * CB(b, o); var g0 = ['go', clamp(tx, A0, A1), 'cr']; g0.m = 1; if (Math.abs(g0[1] - b.x) > 6) { b.L.unshift(g0); } }
+    if (!b.cur && (!b.L.length || b.L[0][0] === 'a') && b.po !== 'z' && !b.fl) { if (same && b.z !== 1 && Math.abs(dx) < (b.cz > S.t ? 19 : CB(b, o) - 9) && (o.po === 'z' || !o.v)) { var A0 = b.z ? 26 : R0, A1 = b.z ? 570 : R1, sd = dx || b.s - o.s < 0 ? (dx < 0 ? -1 : 1) : -1, tx = o.x + sd * CB(b, o); if (tx < A0 - 2 || tx > A1 + 2) tx = o.x - sd * CB(b, o); var g0 = ['go', clamp(tx, A0, A1), 'cr']; g0.m = 1; if (Math.abs(g0[1] - b.x) > 6) { b.L.unshift(g0); } }
       else if (b.z === 2) { var pp = here().filter(function (p) { return Math.abs(p.x - b.x) < CP(b) - 13; })[0]; if (pp) { var s2 = b.x >= pp.x ? 1 : -1, t2 = pp.x + s2 * (CP(b) + 3); if (t2 < 26 || t2 > 570) t2 = pp.x - s2 * (CP(b) + 3); b.L.unshift(['go', t2, 'cr']); b.L[0].m = 1; } } }   // 不小心疊到了：挪開
     for (var i = 0; i < 12; i++) { var c = b.cur; if (!c) { c = b.cur = b.L.shift(); if (!c) { if (b.z === 2) kitchen(S, b); else burrow(S, b, o); if (b.t < b.l) return; c = b.cur = b.L.shift(); if (!c) return; } }
       if (c[0] === 'go') { var lo = b.z ? 24 : c[1] < 76 ? AX : R0, hi = b.z ? 572 : R1; c[1] = clamp(c[1], lo, hi);
@@ -185,17 +185,17 @@
       if (c[0] === 'bite') { var g = (S.gr || []).filter(function (z) { return z.i === c[1]; })[0]; b.cur = null; if (g && Math.abs(g.x - b.x) < 40) { var fv = fav(b, g); if (fv < 0 && b.hg < 0.6) { b.no[g.i] = 1; b.eat = 0; b.L = [['go', clamp(b.x + (b.x < g.x ? -1 : 1) * rnd(40, 90), 30, 566), 'walk'], ['a', 'idle', rnd(0.8, 2)]]; continue; }   // 不愛吃：聞聞就走，留給另一隻
           S.gr.splice(S.gr.indexOf(g), 1); b.hg = Math.max(0, b.hg - 0.45); S.ev.push({ k: 'wbeat', g: g.h.k }); var u = S.rt.gw && S.rt.gw[g.i]; if (u && u !== '-') { add(S, { uid: u }, 0.12); note(S, rest(S) ? 'r' : 'w', g.x, 1); } b.L = [['a', 'eat', 3.4]].concat(fv > 0 && Math.random() < 0.6 ? [['a', 'hop']] : [], [['a', 'idle', 0.8]], Math.random() < 0.4 ? groom(1) : []); } b.eat = 0; continue; }
       if (c[0] === 'lick' || c[0] === 'close') { var lk = c[0] === 'lick', gp; if (b.po === 'r4' || b.po === 'r0') { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, 95); return; } if (c.o == null) c.o = lk ? lkO() : slO(b, o); gp = Math.abs(b.x - o.x) - (lk ? LK(b, o) : SL(b, o)) - c.o; if (b.z !== o.z || gp > 18 || o.v || o.fl || lk && o.eat) { b.cur = null; continue; }
-        if (!lk && gp < -2) { if ((o.x - b.x) * b.f > 0) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.45, 0.65)); return; } if (b.f < 0 ? b.x + gp > R0 - 6 : b.x - gp < R1 + 6) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', -gp, 0.5); return; } }   // 剛舔完靠太近：轉過身挪一點，背靠背睡
-        if ((o.x - b.x) * b.f < 0 && (lk || gp > 0.8)) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.45, 0.65)); return; }
+        if (!lk && gp < -2) { if ((o.x - b.x) * b.f > 0) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.75, 1.1)); return; } if (b.f < 0 ? b.x + gp > R0 - 6 : b.x - gp < R1 + 6) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', -gp, 0.5); return; } }   // 剛舔完靠太近：轉過身挪一點，背靠背睡
+        if ((o.x - b.x) * b.f < 0 && (lk || gp > 0.8)) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.75, 1.1)); return; }
         if (gp > 0.8) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', gp, 0.5); return; } if (b.po === 'f2') { act(b, 'up'); return; }   // 往前挪到真的碰到
-        b.cur = null; if (!lk) continue; act(b, 'lick', c[1]); if (o.po !== 'z') plan(o, [['face', b.x], ['a', 'pet', Math.max(1.5, c[1] - 0.7)]].concat(c[2] ? [['a', 'idle', rnd(0.3, 1)], ['lick', rnd(3, 6), 0]] : [['a', 'idle', rnd(0.5, 2)]])); if (c[2]) b.L = [['a', 'idle', 0.3], ['a', 'pet', rnd(3.5, 6)]].concat(b.L); return; }   // 舔毛
+        b.cur = null; b.cz = o.cz = S.t + (lk ? 8 : 60); if (!lk) continue; act(b, 'lick', c[1]); if (o.po !== 'z') plan(o, [['face', b.x], ['a', 'pet', Math.max(1.5, c[1] - 0.7)]].concat(c[2] ? [['a', 'idle', rnd(0.3, 1)], ['lick', rnd(3, 6), 0]] : [['a', 'idle', rnd(0.5, 2)]])); if (c[2]) b.L = [['a', 'idle', 0.3], ['a', 'pet', rnd(3.5, 6)]].concat(b.L); return; }   // 舔毛
       if (c[0] === 'trust') { b.cur = null; var q = crew().filter(function (p) { return Math.abs(p.x - b.x) < 80; })[0]; add(S, q, c[1]); continue; }
       // 以下都要先停好、坐好
       if (b.po === 'r4' || b.po === 'r0') { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, 95); return; }
       if (c[0] === 'push') { b.cur = null; if (b.po === 'f2' && (c[1] - b.x) * b.f > CP(b) - 8) { go(b, 'cr', c[2] || 3, rnd(0.32, 0.5)); return; } continue; }
       if (b.po === 'z' && c[1] !== 'wake' && c[1] !== 'sleep') { act(b, 'wake', 0.9); return; }
       if (b.po === 'f2' && c[1] !== 'sn' && c[0] !== 'in' && c[0] !== 'out') { if (c[1] === 'dn') { b.cur = null; continue; } act(b, 'up'); return; }
-      if (c[0] === 'face') { if ((c[1] - b.x) * b.f < 0) act(b, 'turn', rnd(0.45, 0.65)); b.cur = null; if (b.t < b.l) return; continue; }
+      if (c[0] === 'face') { if ((c[1] - b.x) * b.f < 0) act(b, 'turn', rnd(0.75, 1.1)); b.cur = null; if (b.t < b.l) return; continue; }
       if (c[0] === 'in' || c[0] === 'out') { if (c[0] === 'out' && S.rt.hole < 1) { b.cur = null; continue; }
         if (c[0] === 'out' && here().some(function (p) { return Math.abs(p.x - HX) < CP(b) - 4; })) { b.ow = (b.ow || 0) + 0.6; if (b.ow > 6) { b.ow = 0; b.eat = 0; b.sc = S.t + 5; plan(b, [['go', rnd(R0, R1), 'walk']]); continue; } act(b, 'idle', 0.6); return; } b.ow = 0;   /* 洞口外有人站著：等一下再出去 */ b.cur = null; act(b, 'idle', 0.05); b.z = 1; b.up = c[0] === 'out' ? 1 : 0; b.p = b.up ? 0 : 1; return; }
       if (c[1] === 'sn' && b.po !== 'f2') { act(b, 'dn'); return; }
@@ -221,30 +221,34 @@
   // 熟悉度跟著紀錄走
   var rs = PW.ratSlow, ru = PW.ratUnS; if (rs) { PW.ratSlow = function (S) { var o = rs(S), T = S.rt && S.rt.bt; if (o && T) { o.bt = {}; Object.keys(T).forEach(function (k) { o.bt[k] = Math.round(T[k] * 1000) / 1000; }); } if (o && S.rt.bm) { o.bm = {}; Object.keys(S.rt.bm).forEach(function (k) { o.bm[k] = S.rt.bm[k].map(function (v) { return Math.round(v * 10) / 10; }); }); } return o; }; PW.ratUnS = function (S, d) { ru(S, d); if (S.rt && d) { S.rt.bt = d.bt || S.rt.bt || {}; S.rt.bm = d.bm || S.rt.bm; } }; }
   // ---------- 畫面 ----------
-  // N＝關鍵姿勢（v18 原圖），E＝兩個姿勢之間補出來的格子；I 坐著、r0–7 跑、t 轉身、w 洗臉、p 舔前掌、e 理耳朵、s 站、l 張望、f 吃、x 伸懶腰、q 縮成一團、z 睡、g 討食、B 眨眼
-  var N = null, E = null, I = null, la = PW.loadAll; PW.loadAll = function (p) { return la(p).then(function () { return PW.PK.get('pw-bun.bin?v=4', 940000, function () { }).then(function (b) { var P = PW.PK.open(b); N = P.j.n; E = P.j.e; I = PW.PK.img(P, P.j.t); }).catch(function (e) { console.warn('兔子圖沒載到', e); }); }); };
+  // N＝關鍵姿勢，E＝兩個姿勢之間補出來的格子；I 坐著、U 抬頭、r 跑、t/b 從背面轉身、a/F 從正面轉身、j 急轉、w 洗臉、p 舔前掌、e 理耳朵、s 站、l 張望、f 低頭、k 嚼草、x 伸懶腰、q 縮成一團、z 睡、lk 舔對方、n1 動鼻子
+  var N = null, E = null, I = null, la = PW.loadAll; PW.loadAll = function (p) { return la(p).then(function () { return PW.PK.get('pw-bun.bin?v=5', 1027000, function () { }).then(function (b) { var P = PW.PK.open(b); N = P.j.n; E = P.j.e; I = PW.PK.img(P, P.j.t); }).catch(function (e) { console.warn('兔子圖沒載到', e); }); }); };
   // 時間表：[位置, 走到這裡花幾秒]；位置＝姿勢名，或 [甲, 乙, 比例]。i 開頭、c 中間重複、o 收尾，每個動作都從坐著開始、回到坐著
   var TL = {
     idle: { i: [], c: [['I', 1]], o: [] },
-    turn: { i: [['t1', 0.15], ['t2', 0.11], ['~t2', 0.07], ['~t1', 0.11], ['~I', 0.15]] },
-    dn: { i: [['f1', 0.22], ['f2', 0.22]] }, up: { s: 'f2', i: [['f1', 0.2], ['I', 0.22]] }, sn: { s: 'f2', c: [[['f1', 'f2', 0.86], 0.17], ['f2', 0.17], ['f2', 0.26]] },
-    paws: { i: [['p1', 0.3], ['p2', 0.2]], c: [['p4', 0.17], ['p2', 0.17]], o: [['p1', 0.18], ['I', 0.26]] },
-    wash: { i: [['w1', 0.28]], c: [['w2', 0.22], ['w3', 0.24], ['w3', 0.06], ['w2', 0.24], ['w1', 0.22], ['w1', 0.05]], o: [['I', 0.28]] },
-    ear: { i: [['e4', 0.26], ['e3', 0.28]], c: [[['e4', 'e3', 0.62], 0.16], ['e3', 0.16]], o: [['e4', 0.26], ['I', 0.24]] },
-    stand: { i: [['s0', 0.22], ['s1', 0.26], ['s2', 0.22]], c: [['s2', 0.7], [['s1', 's2', 0.7], 0.3], [['s1', 's2', 0.7], 0.5], ['s2', 0.3]], o: [['s1', 0.2], ['s0', 0.22], ['I', 0.2]] },
-    look: { i: [['l1', 0.24], ['l2', 0.18]], c: [['l2', 1]], o: [['l1', 0.18], ['I', 0.24]] },
-    str: { i: [['x1', 0.4], ['x2', 0.55], ['x3', 0.5]], c: [['x3', 0.7]], o: [['x2', 0.4], ['x1', 0.4], ['I', 0.35]] },
-    pet: { i: [['q1', 0.4], ['q2', 0.35]], c: [['q2', 1]], o: [['q1', 0.3], ['I', 0.35]] },
-    eat: { i: [['f1', 0.3], ['f2', 0.28]], c: [[['f1', 'f2', 0.72], 0.25], ['f2', 0.25]], o: [['f1', 0.26], ['I', 0.28]] },
-    lick: { i: [[['I', 'f1', 0.5], 0.3]], c: [[['I', 'f1', 0.85], 0.15], [['I', 'f1', 0.45], 0.17]], o: [['I', 0.25]] },   // 一下一下地舔
-    beg: { i: [['g', 0.35]], c: [['g', 0.6]], o: [['I', 0.32]] },
-    doze: { i: [['q1', 1], ['q1', 0.7], ['q2', 0.7], ['q2', 0.8], ['z', 1.2]] }, sleep: { s: 'z', c: [['z', 1]] }, wake: { s: 'z', i: [['q2', 0.5], ['q1', 0.4], ['I', 0.4]] }
+    turn: { i: [['t1', 0.15], ['t2', 0.13], ['t3', 0.11], ['b', 0.11], ['~t3', 0.11], ['~t2', 0.11], ['~t1', 0.13], ['~I', 0.15]] },
+    turnF: { i: [['a1', 0.17], ['a2', 0.15], ['F', 0.15], ['~a2', 0.15], ['~a1', 0.15], ['~I', 0.17]] }, turnJ: { i: [['j1', 0.07], ['j2', 0.06], ['b', 0.05], ['~j2', 0.05], ['~j1', 0.06], ['~I', 0.07]] },
+    dn: { i: [['f1', 0.22], ['f2', 0.24]] }, up: { s: 'f2', i: [['f1', 0.22], ['I', 0.22]] }, sn: { s: 'f2', c: [[['f2', 'f4', 0.6], 0.2], [['f2', 'f4', 0.2], 0.16], ['f2', 0.14], [['f2', 'f3', 0.6], 0.24], ['f2', 0.26]] },
+    paws: { i: [['p1', 0.3]], c: [['p2', 0.17], ['p1', 0.17]], o: [['I', 0.28]] },
+    wash: { i: [['p1', 0.28], ['w2', 0.2]], c: [['w3', 0.16], ['w4', 0.16], ['w5', 0.18], ['w4', 0.16], ['w3', 0.14], ['w2', 0.14]], o: [['p1', 0.2], ['I', 0.28]] },
+    ear: { i: [['e1', 0.28], ['e2', 0.24]], c: [['e3', 0.24], ['e4', 0.22], ['e3', 0.2], ['e2', 0.24]], o: [['e1', 0.24], ['I', 0.26]] }, ear2: { i: [['p1', 0.26], ['e6', 0.2]], c: [['e5', 0.28], [['e5', 'e6', 0.35], 0.2], ['e5', 0.2], ['e6', 0.28]], o: [['p1', 0.18], ['I', 0.26]] },
+    stand: { i: [['s0', 0.2], ['s1', 0.26], ['s2', 0.14]], c: [['s2', 0.6], ['s3', 0.35], ['s3', 0.5], ['s2', 0.35]], o: [['s1', 0.14], ['s0', 0.24], ['I', 0.18]] },
+    look: { i: [['U', 0.22], ['l2', 0.14], ['l3', 0.2]], c: [['l3', 1]], o: [['l2', 0.2], ['U', 0.14], ['I', 0.22]] }, look2: { i: [['U', 0.25]], c: [['U', 0.7], ['l2', 0.18], ['l2', 0.5], ['U', 0.18]], o: [['I', 0.25]] },
+    str: { i: [['x1', 0.45], ['x2', 0.5], ['x2', 0.3], ['x3', 0.35]], c: [['x3', 0.5]], o: [['x2', 0.35], ['x1', 0.4], ['I', 0.4]] },
+    pet: { i: [['q1', 0.4], ['q2', 0.35]], c: [['q3', 0.6], ['q4', 0.5], ['q4', 0.8], ['q3', 0.5]], o: [['q2', 0.25], ['q1', 0.25], ['I', 0.35]] },
+    eat: { i: [['f1', 0.24], ['f2', 0.24]], c: [[['f2', 'f4', 0.7], 0.25], ['f2', 0.25]], o: [['f1', 0.26], ['I', 0.26]] },   // 在外面：低頭吃地上的
+    hay: { i: [['f1', 0.22], ['f2', 0.22], ['f2', 0.2], ['k1', 0.3]], c: [['k2', 0.25], ['k1', 0.25]], o: [['k2', 0.12], ['k3', 0.14], ['k4', 0.3], ['k5', 0.2], ['I', 0.28]] },   // 在窩裡：叼起乾草慢慢嚼
+    lick: { i: [['U', 0.2], ['lk', 0.24]], c: [[['U', 'lk', 0.7], 0.16], ['lk', 0.16]], o: [['U', 0.2], ['I', 0.2]] },   // 一下一下地舔
+    beg: { i: [['s0', 0.16], ['s1', 0.2], ['s4', 0.12]], c: [['s4', 0.4], [['s1', 's4', 0.5], 0.2], ['s4', 0.2]], o: [['s1', 0.1], ['s0', 0.2], ['I', 0.16]] },
+    doze: { i: [['q1', 0.8], ['q2', 0.7], ['q3', 0.7], ['q3', 0.6], ['q4', 0.6], ['q4', 0.6], ['z', 0.6]] }, sleep: { s: 'z', c: [['z', 1]] }, wake: { s: 'z', i: [['q4', 0.3], ['q3', 0.2], ['q2', 0.2], ['q1', 0.25], ['I', 0.35]] }
   };
   function P2(p) { return typeof p === 'string' ? [p, p, 0] : p; } function bare(n) { return n.replace('~', ''); }
   // 兩個位置放到同一段上：回傳 [甲, 乙, 起點比例, 終點比例]
   function span(p, q) { p = P2(p); q = P2(q); var n = p[0] !== p[1] ? p : q[0] !== q[1] ? q : [p[0], q[0]], f = function (z) { return z[0] !== z[1] ? (z[0] === n[0] ? z[2] : 1 - z[2]) : z[0] === n[0] ? 0 : 1; }; return [n[0], n[1], f(p), n[0] === n[1] ? 0 : f(q)]; }
+  function vary(b, an) { var h = (b.n * 7 + 3) % 5; return an === 'turn' ? (b.l < 0.45 ? 'turnJ' : h < 2 ? 'turnF' : 'turn') : an === 'ear' && h > 2 ? 'ear2' : an === 'look' && h > 1 ? 'look2' : an === 'eat' && b.z !== 2 ? 'hay' : an; }
+  var MID = { F: 1, b: 1 };   // 正面、背面：左右對稱，從這裡換邊
   var CT = {}; function table(an, l) { var k = an + (l > 90 ? 0 : l), c = CT[k]; if (c) return c; var T = TL[an], L = (T.i || []).slice(), su = function (a) { return a.reduce(function (x, y) { return x + y[1]; }, 0); }, o = T.o || [];
-    if (T.c) { var n = Math.max(/stand|look|pet|beg/.test(an) ? 0 : 1, Math.round((l - su(L) - su(o)) / su(T.c))); if (l > 90) n = 1; for (var i = 0; i < n; i++) L = L.concat(T.c); } L = L.concat(o); var sc = l > 90 ? 1 : l / su(L), pr = T.s || 'I', t = 0, R = [];
+    if (T.c) { var n = Math.max(/stand|look|pet|beg|hay/.test(an) ? 0 : 1, Math.round((l - su(L) - su(o)) / su(T.c))); if (l > 90) n = 1; for (var i = 0; i < n; i++) L = L.concat(T.c); } L = L.concat(o); var sc = l > 90 ? 1 : l / su(L), pr = T.s || 'I', t = 0, R = [];
     L.forEach(function (z, i) { var g = span(pr, z[0]), nx = L[i + 1], pv = R[R.length - 1], d = z[1] * sc; g.t0 = t; g.d = d; g.a = !pv || pv[2] === pv[3] || !same(pv, g) ? 1 : 0; var h = nx ? span(z[0], nx[0]) : null; g.b = !h || h[2] === h[3] || (h[1] === g[0] || h[0] === g[1] && h[1] === g[0] || (h[0] === g[0] && h[1] === g[1] && (h[3] - h[2]) * (g[3] - g[2]) < 0)) ? 1 : 0; R.push(g); t += d; pr = z[0]; }); R.l = t; var ks = Object.keys(CT); if (ks.length > 160) CT = {}; return CT[k] = R; }
   function same(p, g) { return !(p[0] === g[1] && p[1] === g[0]) && !(p[0] === g[0] && p[1] === g[1] && (p[3] - p[2]) * (g[3] - g[2]) < 0); }
   function ease(u, a, b) { return a && b ? u * u * (3 - 2 * u) : a ? u * u * (2 - u) : b ? 1 - (1 - u) * (1 - u) * (1 + u) : u; }   // 起步慢慢加速、停下前慢慢減速，經過中間姿勢不停頓
@@ -252,18 +256,18 @@
   // 被打斷時（例如洗臉洗到一半有人衝過來），從現在的姿勢走最短的路回去，不直接跳圖
   var NB = null; function way(st, go) { var pv = {}, n; st.forEach(function (z) { pv[z] = ''; }); while (st.length) { n = st.shift(); if (n === go) break; (NB[n] || []).forEach(function (m) { if (pv[m] == null) { pv[m] = n; st.push(m); } }); } var L = [go]; while (pv[L[0]]) L.unshift(pv[L[0]]); return L; }
   function route(p, go) { if (!NB) { NB = {}; Object.keys(E).forEach(function (k) { var z = k.split('>'); (NB[z[0]] = NB[z[0]] || []).push(z[1]); (NB[z[1]] = NB[z[1]] || []).push(z[0]); }); } p = P2(p); var fl = (p[0] + p[1]).indexOf('~') >= 0, a = bare(p[0]), b = bare(p[1]), st = a === b ? [a] : p[2] < 0.5 ? [a, b] : [b, a]; if (!fl) return way(st, go);
-    var L = way(st, 't2').map(function (z) { return '~' + z; }).concat(way(['t2'], go)); L.fl = 1; return L; }   // 突然要往反方向衝：很快轉過正臉，不是整隻左右翻
-  function pic(p) { var a = p[0], b = p[1], f = p[2], fl = (f < 0.5 ? a : b).charAt(0) === '~' ? -1 : 1; if (a !== b && bare(a) === bare(b)) { var m = E['t2>m'], j = Math.round((a === 't2' ? f : 1 - f) * (m.length + 1)); return j < 1 ? [N.t2, 1] : j > m.length ? [N.t2, -1] : [m[j - 1], 1]; } a = bare(a); b = bare(b); if (a === b || f <= 0) return [N[a], fl]; if (f >= 1) return [N[b], fl]; var e = E[a + '>' + b]; if (!e) { e = E[b + '>' + a]; f = 1 - f; if (!e) return [N[f < 0.5 ? b : a], fl]; var t = a; a = b; b = t; } var i = Math.round(f * (e.length + 1)); return [i < 1 ? N[a] : i > e.length ? N[b] : e[i - 1], fl]; }
+    var A = way(st.slice(), 'F'), B = way(st.slice(), 'b'), L = B.length < A.length ? B : A, c = L[L.length - 1]; L = L.map(function (z) { return '~' + z; }).concat(way([c], go).slice(1)); L.fl = 1; return L; }   // 突然要往反方向衝：很快轉過正面或背面，不是整隻左右翻
+  function pic(p) { var a = p[0], b = p[1], f = p[2], fa = a.charAt(0) === '~', fb = b.charAt(0) === '~', fl = (MID[bare(a)] ? MID[bare(b)] ? fa : fb : MID[bare(b)] ? fa : f < 0.5 ? fa : fb) ? -1 : 1; a = bare(a); b = bare(b); if (a === b || f <= 0) return [N[a], fl]; if (f >= 1) return [N[b], fl]; var e = E[a + '>' + b]; if (!e) { e = E[b + '>' + a]; f = 1 - f; if (!e) return [N[f < 0.5 ? b : a], fl]; var t = a; a = b; b = t; } var i = Math.round(f * (e.length + 1)); return [i < 1 ? N[a] : i > e.length ? N[b] : e[i - 1], fl]; }
   // 身體約 180 格寬 → 畫面上 38，所有動作、所有地方都一樣大；y 讓牠看起來在呼吸
-  function one(b, X, Y, k, w) { if (!N) return; var D = PW.D, c = D.ctx(), now = performance.now() / 1000, v = b.vw || (b.vw = { bk: 20 + Math.random() * 40 }), dt = Math.min(0.1, now - (v.now || now)), an = w || b.an, g = !w && isG(an) && b.v ? gAt(gOf(b), b.t) : null, key = w ? w : an + b.n, p; v.now = now; if (v.p && v.f && v.f !== b.f) v.p = P2(v.p).map(function (z, i) { return i > 1 ? z : z.charAt(0) === '~' ? z.slice(1) : '~' + z; });
-    if (key !== v.key) { v.key = key; v.rt = null; v.of = 0; if (v.p && now - v.seen < 0.4) { var st = g ? (b.t < 0.05 ? g.p[0] : g.p[2] < 0.5 ? g.p[0] : g.p[1]) : TL[an].s || 'I', q = P2(v.p), q3 = q[q[2] < 0.5 ? 0 : 1]; if (!(q3 === st && (g || q[2] < 0.12 || q[2] > 0.88 || q[0] === q[1]))) { var L = route(v.p, st); v.rt = L; v.fr = v.p; v.t0 = now; v.of = Math.min(g ? 0.07 : 0.32, 0.09 * L.length + 0.03, (b.l || 1) * 0.6); if (L.fl && !g) v.of = Math.max(v.of, 0.2); } } } v.f = b.f;
+  function one(b, X, Y, k, w) { if (!N) return; var D = PW.D, c = D.ctx(), now = performance.now() / 1000, v = b.vw || (b.vw = { bk: Math.random() * 2, nz: 1 }), dt = Math.min(0.1, now - (v.now || now)), an = w || b.an, g = !w && isG(an) && b.v ? gAt(gOf(b), b.t) : null, key = w ? w : an + b.n, p; v.now = now; if (v.p && v.f && v.f !== b.f) v.p = P2(v.p).map(function (z, i) { return i > 1 ? z : z.charAt(0) === '~' ? z.slice(1) : '~' + z; });
+    if (key !== v.key) { v.key = key; v.rt = null; v.of = 0; if (v.p && now - v.seen < 0.4) { var st = g ? (b.t < 0.05 ? g.p[0] : g.p[2] < 0.5 ? g.p[0] : g.p[1]) : TL[vary(b, an)].s || 'I', q = P2(v.p), q3 = q[q[2] < 0.5 ? 0 : 1]; if (!(q3 === st && (g || q[2] < 0.12 || q[2] > 0.88 || q[0] === q[1]))) { var L = route(v.p, st); v.rt = L; v.fr = v.p; v.t0 = now; v.of = Math.min(g ? 0.07 : 0.32, 0.09 * L.length + 0.03, (b.l || 1) * 0.6); if (L.fl && !g) v.of = Math.max(v.of, 0.2); } } } v.f = b.f;
     v.seen = now; var u = v.of ? (now - v.t0) / v.of : 1;
     if (u < 1) { var L2 = v.rt, q2 = P2(v.fr), x = u * L2.length, i = Math.min(L2.length - 1, Math.floor(x)); if (i === 0) p = [q2[0], q2[1], q2[2] + ((bare(q2[1]) === bare(L2[0]) ? 1 : 0) - q2[2]) * x]; else p = [L2[i - 1], L2[i], x - i]; }
-    else if (g) p = g.p; else { var R = table(an, b.l || M[an]), t = b.t; if (v.of) t = Math.max(0, t - v.of) * R.l / Math.max(0.1, R.l - v.of); if (w) t = 0; p = loc(R, t); }
-    if (an === 'idle' && u >= 1) { v.bk -= dt; if (v.bk < 0) { p = ['I', 'B', Math.sin(Math.PI * Math.min(1, -v.bk / 0.16))]; if (v.bk < -0.16) v.bk = 25 + Math.random() * 50; } }   // 兔子很少眨眼
+    else if (g) p = g.p; else { var R = table(vary(b, an), b.l || M[an]), t = b.t; if (v.of) t = Math.max(0, t - v.of) * R.l / Math.max(0.1, R.l - v.of); if (w) t = 0; p = loc(R, t); }
+    if ((an === 'idle' || w) && u >= 1) { v.bk -= dt; if (v.bk < 0) { p = ['I', 'n1', Math.sin(now * 25) > 0 ? 1 : 0]; if (v.bk < -v.nz) { v.bk = rnd(0.4, 3.5); v.nz = rnd(0.5, 2.2); } } }   // 鼻子一陣一陣地動，每秒約 4 下
     v.p = p; var z = pic(p), r = z[0][0], s = 38 / (180 * K3) * k * b.s, fl = z[1] * b.f, y = an === 'sleep' ? 1 + 0.012 * Math.sin(now * 3.77) : g ? 1 : 1 + 0.005 * Math.sin(now * 5), gy = g ? g.y * b.s : 0; v.y = v.y == null ? gy : g ? gy : v.y * Math.max(0, 1 - dt * 20);
     D.tr(X + (b.e || 0) * k, Y + v.y * k, 1); c.scale(fl > 0 ? s : -s, s * y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(I, r[0], r[1], r[2], r[3], z[0][1], z[0][2], r[2], r[3]); }
-  var K3 = 0.5;
+  var K3 = 0.7;
   PW.wbLab = { gait: gait, gAt: gAt, isG: isG, plan: plan, make: make, kn: kn };
   // 窩裡（畫面座標由 pw-rat.js 算好傳進來）
   PW.wbUnder = function (S, dt, X, fy, k) { if (!N || !S.rt.H) return; S.rt.H.slice().sort(function (p, q) { return (p.v || p.an === 'lick' ? 1 : 0) - (q.v || q.an === 'lick' ? 1 : 0); }).forEach(function (b) { if (b.z === 0) one(b, X(b.x), fy + 1, k); else if (b.z === 1 && b.p < 0.4) { var c = PW.D.ctx(); c.save(); c.globalAlpha = 1 - b.p / 0.4; one(b, X(AX), fy + 1, k, 'idle'); c.restore(); } }); };

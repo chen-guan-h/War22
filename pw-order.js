@@ -9,7 +9,7 @@
   PW.ODK = Object.keys(PW.CUT).map(function (k) { return PW.CUT[k]; }).concat([].concat.apply([], ['pan', 'pot', 'oven', 'blend'].map(function (d) { return PW.DEV[d].make.map(function (m) { return m[1]; }); })));   // 可以點的食材
   function ev(S, k, o) { S.ev.push(Object.assign({ k: k }, o)); }
   // 這株離下一次進化還差多少；已經是最終型態、融合植物、一次性植物都不推薦
-  PW.odNeed = function (p) { var P = p && PW.PL[p.k]; if (!P || P.use) return null; var s = PW.rank(p.lv), to = PW.needOf(PW.evLv(s + 1)), lo = PW.needOf(PW.evLv(s)), d = PW.EAT[p.k], r = Math.max(0.01, to - p.n); return { d: d, s: s, rem: r, pc: Math.max(0, Math.min(1, (p.n - lo) / (to - lo))), nx: PW.fname(p.k, s + 1), nn: function (st) { return Math.max(1, Math.ceil(r / (PW.POW[st] * PW.TR[PW.RE[d].tr]) - 1e-6)); } }; };
+  PW.odNeed = function (p) { var P = p && PW.PL[p.k]; if (!P || P.use) return null; var s = PW.rank(p.lv), to = PW.needOf(PW.evLv(s + 1)), lo = PW.needOf(PW.evLv(s)), d = PW.EAT[p.k], r = Math.max(0.01, to - p.n); return { d: d, s: s, rem: r, pc: Math.max(0, Math.min(1, (p.n - lo) / (to - lo))), nx: PW.fname(p.k, s + 1), nn: function (st) { var q = { k: p.k, n: p.n, fd: 0, lv: p.lv, ate: 0 }, c = 0; while (q.n < to - 0.01 && c < 200) { PW.give(q, d, st, 1); c++; } return Math.max(1, c); } }; };
   PW.odGold = function (d, st) { return Math.round(PW.RE[d].co * PW.ODB[st]); };
   // 尖峰（頭目波）：單子多 2 張、獎金兩倍
   PW.rush = function (S) { return S.ph === 'wave' && S.w % 10 === 0; };
