@@ -87,3 +87,10 @@ h1{margin:0;font-size:clamp(34px,9vh,64px);font-weight:900;color:#fff7d0;letter-
 
 .b-hit{width:62px;height:62px;right:calc(163px + var(--r));bottom:82px;background:#c8403aee;font-size:15px}.short .b-hit{width:52px;height:52px;right:calc(131px + var(--r));bottom:66px;font-size:13px}
 #bot::before{content:'';flex:0 1000 70px}
+/* 觸控按鍵：沒按時半透明，按下淡入、放開淡出（調整按鍵位置、導覽提示時維持不透明） */
+.pb{opacity:.45;transition:opacity .45s ease-out}.pb.on{opacity:1;transition:opacity .1s ease-in}.pb.off{opacity:.3}.pb.tp,.edit .pb{opacity:1}
+/* 波次：平常小小一條在上方，頭目波才用大字 */
+#ban:not(.big){top:50px}#ban:not(.big) div{padding:2px 30px 3px;animation:bs .3s ease-out}#ban:not(.big) b{display:inline;font-size:17px;-webkit-text-stroke-width:3px}#ban:not(.big) small{font-size:13px;margin-left:8px}@keyframes bs{from{transform:translateY(-14px);opacity:0}}
+.hod{color:#d0443a;font-size:12px!important}
+/* 大廳：職業字不超出色塊 */
+.cc small{line-height:18px!important;padding:0 8px}.cc span b{margin-bottom:1px}

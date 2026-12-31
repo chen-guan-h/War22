@@ -53,7 +53,7 @@
     S.pl.forEach(function (p, i) { var y = F[PW.LANE[PW.SL(i)]], d = Math.abs(D.mx(PW.SX(i)) - X); if (p && d < bd && Y > y - 62 && Y < y + 14) { bd = d; hit = i; } }); if (hit >= 0) { if (hit === cur) closePc(); else { cur = hit; ck = ''; PW.snd('click', 0.6); card(); } return; } closePc();
     PW.ST.forEach(function (s, i) { if (s.t !== 'rack' || Math.abs(D.mx(s.x) - X) > s.w / 2 * D.kq() + 6 || Y < F[s.f] - 80 || Y > F[s.f] + 8) return; if (me.dead > 0) return; if (me.fl !== s.f || Math.abs(me.x - s.x) > s.w / 2 + 45) { PW.toast('走到備料架旁邊再點'); return; } PW.snd('click', 0.6); PW.ui_.rackTap(i); }); }
   document.addEventListener('pointerdown', dn, true); document.addEventListener('pointerup', up, true); var P0 = {};
-  function dn(e) { var t = e.target; if (t.id !== 'touch' && t.id !== 'cv' && t.id !== 'game') return; P0[e.pointerId] = [e.clientX, e.clientY, performance.now()]; } function up(e) { var p = P0[e.pointerId]; delete P0[e.pointerId]; if (p && performance.now() - p[2] < 280 && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 10) tap(e.clientX, e.clientY); }
+  function dn(e) { var t = e.target; if (t.id !== 'touch' && t.id !== 'cv' && t.id !== 'game') return; P0[e.pointerId] = [e.clientX, e.clientY, performance.now()]; } function up(e) { var p = P0[e.pointerId]; delete P0[e.pointerId]; if (p && performance.now() - p[2] < 600 && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 14) tap(e.clientX, e.clientY); }
   // ---------- 傷害監控面板 ----------
   var on = LS('pw_mon') === '1', tb = 'p', all = 0, mini = 0, mn = null, mk = '';
   PW.monSet = function (v) { if (v != null) { on = !!v; LS('pw_mon', on ? '1' : '0'); if (!on && mn) { mn.remove(); mn = null; mk = ''; } } return on; };
