@@ -115,7 +115,7 @@
   function move(dt) {
     var m = me; m.pw = m.sk.length ? m.sk[0].d : Object.keys(m.ax).length ? m.ax[Object.keys(m.ax)[0]].d : -1; ['atk', 'hurt', 'dc', 'dt', 'inv', 'ac', 'upT', 'offT', 'dropT'].forEach(function (k) { if (m[k] > 0) m[k] -= dt; }); if (m.dead > 0) { m.dead -= dt; if (m.dead <= 0) { m.dead = 0; m.hp = 100; m.x = 390; m.y = F[1]; m.fl = 1; m.vx = m.vy = 0; m.inv = 2; m.rope = null; m.knock = 0; } return; } if (m.hp < 100 && !(m.inv > 0)) m.hp = Math.min(100, m.hp + 5 * dt);
     var n = Math.ceil(dt / 0.017); for (var i = 0; i < n; i++) walk(m, dt / n); I.jp = 0;
-    m.air = !m.fl && !m.rope; m.mv = m.fl && Math.abs(m.vx) > 20 ? 1 : 0; if (m.mv) { m.sp = (m.sp || 0) + dt; if (m.sp > 0.34) { m.sp = 0; PW.snd('step', 0.13, m.fl === 3 || m.x < PW.KX ? 1.5 : 1); } } touchMob(m); }
+    m.air = !m.fl && !m.rope; m.mv = m.fl && (Math.abs(m.vx) > 20 || m.bk) ? 1 : 0; if (m.mv) { m.sp = (m.sp || 0) + dt; if (m.sp > 0.34) { m.sp = 0; PW.snd('step', 0.13, m.fl === 3 || m.x < PW.KX ? 1.5 : 1); } } touchMob(m); }
   // 花園在畫面上橫向壓縮過：速度換算回地圖，走路、跳躍、衝刺看起來才會跟廚房裡一樣
   function XF(x) { return x > PW.KX ? Math.min(6, PW.KQ() / PW.slope(x)) : 1; }
   function walk(m, dt) {
@@ -135,7 +135,7 @@
         else { if (dir * m.vx < WALK * 0.8) m.vx += dir * WALK * 0.8; if (dir * m.vx > WALK) m.vx = dir * WALK; m.vy = -JUMP; m.fl = 0; m.y -= 1; PW.snd('jump', 0.35); } } }
     else { var AL = 8.93; if (dir && !act) { if (dir > 0 && m.vx < AL) m.vx = Math.min(AL, m.vx + 200 * dt); else if (dir < 0 && m.vx > -AL) m.vx = Math.max(-AL, m.vx - 200 * dt); } else { var dr = (m.vy < MAXFALL ? 1 : 100) * dt; m.vx = m.vx > 0 ? Math.max(0, m.vx - dr) : Math.min(0, m.vx + dr); } }   // 空中幾乎不能改方向
     if (!j) m.jH = 0; if (m.dt > 0) m.vx = m.f * 480; else if (m.dt != null && m.dt <= 0) { m.dt = null; m.vx = m.f * WALK * (dir ? 1 : 0); }
-    m.x = Math.max(12, Math.min(PW.W - 12, m.x + m.vx * XF(m.x) * dt)); if (m.y < F[3] + 14 && m.x > PW.KX - 12) { m.x = PW.KX - 12; m.vx = 0; } if (!(m.dropT > 0)) m.drop = 0;
+    var nx = m.x + m.vx * XF(m.x) * dt, wx = PW.wbWall ? PW.wbWall(S, m, nx, dir, dt) : nx; if (wx !== nx) m.vx = 0; m.x = Math.max(12, Math.min(PW.W - 12, wx)); if (m.y < F[3] + 14 && m.x > PW.KX - 12) { m.x = PW.KX - 12; m.vx = 0; } if (!(m.dropT > 0)) m.drop = 0;
     if (!m.fl) { var py = m.y, v0 = m.vy; m.vy = Math.min(MAXFALL, m.vy + GRAV * dt); m.y += (v0 + m.vy) * 0.5 * dt; if (m.vy > 0) { var hit = null; for (i = 3; i >= 1; i--) if (i !== m.drop && py <= F[i] + 0.5 && m.y >= F[i] && (!hit || F[i] < hit[1])) hit = [i, F[i]]; if (m.x > PW.KX) PW.STAIR.forEach(function (s) { if (s.id !== m.drop && py <= s.y + 0.5 && m.y >= s.y && PW.onStair(s, m.x) && (!hit || s.y < hit[1])) hit = [s.id, s.y]; }); if (hit) { m.y = hit[1]; m.fl = hit[0]; m.vy = 0; PW.snd('step', 0.3); } } if (m.y > F[1]) { m.y = F[1]; m.fl = 1; m.vy = 0; } } }
   function touchMob(m) {
     // 碰到怪物會受傷

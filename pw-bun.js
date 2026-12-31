@@ -39,14 +39,32 @@
   function plan(b, L, qk) { b.L = L; b.cur = null; if (isG(b.an) || b.t >= b.l) return; if (b.an === 'sleep' || b.an === 'doze') { act(b, 'wake', qk ? 0.5 : 0.9); return; } if (b.an === 'turn') return; if (b.po === 'f2') { act(b, 'up', qk ? 0.2 : 0.4); return; } if (b.an !== 'idle' && b.an !== 'wake') act(b, 'idle', qk ? 0.15 : 0.26); else if (b.an === 'idle') b.l = b.t; }   // 做到一半被打斷：先收回坐姿；腳在空中就等落地
   // 走法：[速度, 一步多長]
   var WK = { walk: [92, 30], trot: [120, 36], run: [178, 45], flee: [215, 50] };
+  // ---------- 實體 ----------
+  // 兩隻兔子中心至少隔 CB（身體剛好貼著），兔子和玩家至少隔 CP；R0–R1＝房間裡能待的範圍
+  var R0 = 82, R1 = 156; function CB(b, o) { return 19 * (b.s + o.s); } function CP(b, p) { return 19 * b.s + (p && (b.x - p.x) * p.f > 0 ? 32 : 15); }   /* 玩家面向的那邊手上有東西，多留一點 */
+  function here() { return crew().filter(function (p) { return Math.abs(p.y - F[1]) <= 6 && !p.rope; }); }
+  function endX(o) { return isG(o.an) && o.v && o.t < o.l ? o.a + o.f * (gOf(o).X || o.d) : o.x; }
+  // 前面最近的東西：g＝還能走多遠才碰到
+  function front(S, b, o, dir) { var B = null; function see(x, ct, k, w) { var q = (x - b.x) * dir; if (q <= 2) return; if (!B || q - ct < B.g) B = { g: q - ct, ct: ct, k: k, w: w }; }
+    if (b.z === 2 && !(b.sq > S.t)) here().forEach(function (p) { see(p.x, CP(b, p), 'p', p); });
+    if (o && o.z === b.z && !(o.gh > S.t)) { var e = endX(o); see((e - o.x) * dir < 0 ? e : o.x, CB(b, o), 'r', o); } return B; }
+  function busy(o) { return o.z === 1 || o.z === 0 && o.x < 80; }   // 通道有兔子：一次只過一隻
   // 走下一步。回傳 1＝到了
-  function move(b, c) { var x = c[1], st = c[2], r = x - b.x, ar = Math.abs(r), dir = r > 0 ? 1 : -1, w = WK[st] || WK.walk, up = b.po === 'r4' || b.po === 'r0', fast = st === 'run' || st === 'flee', tun = b.z === 0 && (b.x < 76 || x < 76);
+  function move(b, c, S, o) { var x = c[1], st = c[2], r = x - b.x, ar = Math.abs(r), dir = r > 0 ? 1 : -1, w = WK[st] || WK.walk, up = b.po === 'r4' || b.po === 'r0', fast = st === 'run' || st === 'flee', tun = b.z === 0 && (b.x < 76 || x < 76);
     if (ar < (tun ? 4 : 6) || c[3] && ar < c[3]) { if (up) { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); return 0; } return 1; }
     if (b.po === 'z') { act(b, 'wake', 0.6); return 0; }
     if (dir !== b.f) { if (up) go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); else if (b.po === 'f2') act(b, 'up', fast ? 0.22 : 0.4); else act(b, 'turn', fast ? 0.3 : rnd(0.5, 0.72)); return 0; }
+    var ob = front(S, b, o, dir), tg = ar, must = c.m || x === HX || x === AX;
+    if (ob && ob.k === 'r' && tg > ob.g) { if (tg < ob.g + ob.ct * 2 && !must) { if (ob.g < 7) { if (up) { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); return 0; } return 1; } ar = ob.g; }   // 要去的地方有另一隻：停在牠旁邊，身體貼著
+      else if (ob.g < 26) { if (b.hold > S.t) { if (up) go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); else act(b, 'idle', 0.3); return 0; } o.gh = S.t + 1.6; o.hold = S.t + 1; ob = null; }   // 要過去：另一隻停下來讓路，這隻從牠前面走過
+      else ar = Math.max(7, ob.g - 8); }
+    if (ob && ob.k === 'p' && tg > ob.g) { if (ob.g < 7) { if (up) { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]); return 0; }   // 碰到玩家：停住，不穿過去
+        if (tg <= ob.g + ob.ct + 8 && !must) { b.wt = 0; return 1; }
+        if (!must) { if (b.wt) { b.wt = 0; return 1; } b.wt = 1; if (b.po === 'f2') act(b, 'up'); else act(b, 'idle', rnd(0.4, 1)); return 0; }   // 等一下，還是不通就改做別的
+        b.wt = (b.wt || 0) + 0.5; if (b.wt > 3 || tg < 34 && fast) { b.wt = 0; b.sq = S.t + 2.5; } else { act(b, 'idle', 0.5); return 0; } }   // 一定要過去（回窩、吃東西）又一直被擋著：等 3 秒後從後面鑽過
+      else ar = ob.g; } else b.wt = 0;
     if (b.po === 'f2') { act(b, 'up', fast ? 0.22 : 0.4); return 0; }
     if (!up && (st === 'cr' || ar < 19)) { var m = Math.max(1, Math.round(ar / rnd(15, 21))); go(b, 'lop', ar / m, rnd(58, 74)); return 0; }   // 只挪一點點：小跳，停下來才低頭聞
-    if (b.po === 'f2') { act(b, 'up', fast ? 0.22 : 0.42); return 0; }
     var L = b.z ? w[1] : 25, V = (b.z ? w[0] : 72) * rnd(0.93, 1.07), k = Math.max(1, Math.round(ar / L)), d = ar / k * (k > 1 ? rnd(0.9, 1.1) : 1);
     if (!up) { if (k === 1) go(b, 'lop', Math.min(ar, L * 1.45), V * 0.88); else go(b, 'sA', Math.max(17, d * 0.82), V * 0.92); return 0; }   // 起步小
     if (b.po === 'r4' && ar < 26 || ar < 15) { if (ar < 9) return go(b, b.po === 'r4' ? 'e4' : 'e0', 0, w[0]), 0; if (b.po === 'r4') go(b, 'e4', 0, w[0]); else go(b, 'gA', Math.max(14, ar - 2), V * 0.85); return 0; }
@@ -58,11 +76,11 @@
   // 找東西聞：小跳過去（遠近不一，遠的就連著跳），低頭聞一陣子；每輪最多三處，不會一直「跳一下停一下」
   function browse(b, n) { var L = [], x = b.x, d = Math.random() < 0.75 ? b.f : -b.f; for (var i = 0; i < n; i++) { var q = i && Math.random() < 0.3 ? rnd(14, 30) : rnd(45, 120); if (x + d * q < 34 || x + d * q > 562) d = -d; x = clamp(x + d * q, 30, 566); L.push(['go', x, q < 32 ? 'cr' : 'walk'], ['a', 'sn', wait(0.8, 5)]); if (Math.random() < 0.35) L.push(['a', 'idle', wait(0.4, 3)]); } return L; }
   // ---------- 決定接下來做什麼 ----------
-  function home(b) { plan(b, [['go', HX, 'walk'], ['in'], ['go', rnd(W0, W1), 'walk']]); }   // 回窩：一路直接回去
-  function burrow(S, b, o) { if (b.x < W0 - 4) { plan(b, [['go', rnd(W0, W1), 'walk']]); return; } var r = Math.random(), mx = o.z === 0 ? o.x + (b.x > o.x ? 32 : -32) : b.x; mx = clamp(mx, W0, W1);
-    if (b.en < 0.25) { var bx = o.z === 0 && o.x > 80 ? o.x + (o.x < 120 ? 28 : -28) : rnd(100, 140); plan(b, [['go', bx, 'walk'], ['a', 'idle', 1.5]].concat(groom(1), [['a', 'idle', 1.5], ['a', 'doze'], ['a', 'sleep', rnd(18, 34)], ['a', 'wake'], ['a', 'str'], ['a', 'idle', 1.2]], groom())); return; }   // 累了：靠著另一隻，理一下毛，打瞌睡才慢慢睡著；醒來先抬頭、伸懶腰，再理毛
+  function home(b) { plan(b, [['go', HX, 'walk'], ['in'], ['go', rnd(R0, R1), 'walk']]); }   // 回窩：一路直接回去
+  function burrow(S, b, o) { if (b.x < R0 - 8) { plan(b, [['go', rnd(R0, R1), 'walk']]); return; } var r = Math.random(), mx = o.z === 0 ? o.x + (b.x > o.x ? 1 : -1) * CB(b, o) : b.x; mx = clamp(mx, R0, R1);
+    if (b.en < 0.25) { var bx = o.z === 0 && o.x > 80 ? o.x + (b.x > o.x ? 1 : -1) * CB(b, o) : pick([rnd(88, 100), rnd(138, 150)]); plan(b, [['go', bx, 'walk'], ['a', 'idle', 1.5]].concat(groom(1), [['a', 'idle', 1.5], ['a', 'doze'], ['a', 'sleep', rnd(18, 34)], ['a', 'wake'], ['a', 'str'], ['a', 'idle', 1.2]], groom())); return; }   // 累了：靠著另一隻，理一下毛，打瞌睡才慢慢睡著；醒來先抬頭、伸懶腰，再理毛
     if (b.q > b.qo && !boss(S) && S.t > b.sc && (b.hg > 0.35 || b.en > 0.5)) { plan(b, [['a', 'idle', rnd(0.5, 1.2)], ['go', AX, 'walk'], ['out'], ['a', b.bo < 0.5 || Math.random() < 0.6 ? 'stand' : 'look', rnd(1.6, 3)]]); b.sa = S.t + 20; return; }   // 餓了或精神好：出去；剛出洞先看一看
-    if (r < 0.32) plan(b, [['go', rnd(W0, W1), 'walk'], ['a', 'idle', rnd(1, 4)]]); else if (r < 0.42) plan(b, groom()); else if (r < 0.54) plan(b, [['a', 'eat', rnd(1.8, 4)], ['a', 'idle', 1.5]]); else if (r < 0.62 && b.en > 0.55) plan(b, [['a', 'look'], ['a', 'turn'], ['a', 'idle', rnd(1.5, 3)]]); else if (r < 0.7) plan(b, [['go', mx, 'walk'], ['a', 'pet', rnd(2, 4)]]);   // 互相靠著
+    if (r < 0.32) plan(b, [['go', rnd(R0, R1), 'walk'], ['a', 'idle', rnd(1, 4)]]); else if (r < 0.42) plan(b, groom()); else if (r < 0.54) plan(b, [['a', 'eat', rnd(1.8, 4)], ['a', 'idle', 1.5]]); else if (r < 0.62 && b.en > 0.55) plan(b, [['a', 'look'], ['a', 'turn'], ['a', 'idle', rnd(1.5, 3)]]); else if (r < 0.7) plan(b, [['go', mx, 'walk'], ['a', 'pet', rnd(2, 4)]]);   // 互相靠著
     else plan(b, [['a', 'idle', rnd(3, 8)]]); }
   function kitchen(S, b) { var r = Math.random(), g = food(S, b);
     if (g) { var w = shy(S, b, g); if (w) { b.eat = g.i; plan(b, [['face', w.x], ['a', 'idle', rnd(1, 2)]]); return; } b.eat = g.i; plan(b, [['go', g.x + (b.x < g.x ? -14 : 14), 'trot', 6], ['face', g.x], ['a', 'dn'], ['a', 'sn', 0.7], ['bite', g.i], ['a', 'eat', 3.4], ['a', 'idle', 0.8]].concat(Math.random() < 0.4 ? groom(1) : [])); return; }   // 地上有菜葉水果：過去吃掉；跟旁邊的人不熟就等他走開
@@ -86,43 +104,56 @@
   function people(S, b, dt) { if (b.z !== 2) return; var p = null, d = 1e9; crew().forEach(function (q) { var e = Math.abs(q.x - b.x); if (e < d) { d = e; p = q; } }); if (!p || !p.bw) return;
     var w = p.bw, k = kn(S, b, p), ap = w.v * (b.x > p.x ? 1 : -1), away = b.x > p.x ? 1 : -1, fam = k >= 0.45, veg = p.hold && VEG[p.hold.k]; if (w.st > 1 && d < 120) add(S, p, 0.004 * dt);
     if (b.fl) return;
-    if (p.mv && ap > 70 && d < 72) { if (S.t < (b.br || 0)) return; b.br = S.t + (fam ? 5 : 2.5); add(S, p, fam ? -0.01 : -0.03); b.hm = 0;
+    if (p.mv && (ap > 70 && d < 72 || d < CP(b, p) + 5 && (b.x - p.x) * p.f > 0)) { if (S.t < (b.br || 0)) return; b.br = S.t + (fam ? 5 : 2.5); add(S, p, fam ? -0.01 : -0.03); b.hm = 0;
+      if (!fam && (p.x - b.x) * (HX - b.x) > 0) { b.eat = 0; b.sc = S.t + rnd(8, 15); plan(b, [['a', 'idle', rnd(0.12, 0.35)], ['go', clamp(b.x + away * rnd(110, 200), 30, 566), 'flee'], ['face', p.x], ['a', 'idle', rnd(1, 2)], ['go', HX, 'trot'], ['in'], ['go', rnd(120, W1), 'walk'], ['a', 'idle', rnd(2, 4)]], 1); return; }   // 洞口在玩家那一邊：先往反方向逃，等一下再回窩
       if (!fam) { b.fl = 1; b.eat = 0; b.sc = S.t + rnd(8, 15); plan(b, [['a', 'idle', rnd(0.12, 0.35)], ['go', HX, 'flee'], ['in'], ['go', rnd(120, W1), 'flee'], ['a', 'look'], ['a', 'idle', rnd(2, 4)]], 1); return; }   // 不熟：僵住一瞬，逃回洞，躲一下才敢再出來
-      var x = b.x + away * rnd(55, 110); if (x < 30 || x > 566) x = b.x - away * rnd(80, 120); plan(b, [['go', x, 'run'], ['face', p.x], ['a', 'idle', rnd(0.8, 2)]], 1); return; }   // 熟了：跳開幾步，回頭看
+      var x = b.x + away * rnd(55, 110); x = clamp(x, 30, 566); plan(b, [['go', x, 'run'], ['face', p.x], ['a', 'idle', rnd(0.8, 2)]], 1); return; }   // 熟了：跳開幾步，回頭看
     if (b.on || b.eat && !fam && d > 60 || S.t < (b.ig || 0)) return;
     if (!fam) {
-      if (d < 46 && b.lk !== 'c') { b.ig = S.t + 3; b.lk = 'a'; plan(b, [['go', clamp(b.x + away * rnd(45, 85), 30, 566), 'walk'], ['face', p.x], ['a', 'idle', rnd(1, 3)]]); return; }   // 太近就退開
+      if (d < 50 && b.lk !== 'c') { b.ig = S.t + 3; b.lk = 'a'; plan(b, [['go', clamp(b.x + away * rnd(45, 85), 30, 566), 'walk'], ['face', p.x], ['a', 'idle', rnd(1, 3)]]); return; }   // 太近就退開
       if (p.mv && ap > 25 && d < 140) { b.ig = S.t + rnd(5, 9); var up = S.t > (b.sa || 0); if (up) b.sa = S.t + 25; plan(b, [['face', p.x], ['a', up ? 'stand' : 'idle', rnd(1.2, 2.4)]]); return; }   // 聽到腳步聲：停下來盯著看
       if (veg && d < 220) { b.ig = S.t + rnd(6, 11); plan(b, [['face', p.x], ['a', 'idle', rnd(2, 5)]]); return; }   // 遠遠看著你手上的菜
-      if (w.st > 2 && d < 170 && d > 50 && S.t > (b.pt || 0)) { b.pt = S.t + rnd(18, 32); b.ig = S.t + 9; b.lk = 'c'; var q = p.x + away * 34, m = b.x + (q - b.x) * rnd(0.4, 0.6); plan(b, [['go', m, d > 110 ? 'walk' : 'cr'], ['a', 'idle', rnd(0.6, 1.8)], ['go', q, 'cr'], ['a', 'sn', rnd(1, 2)], ['trust', 0.02], ['go', clamp(q + away * rnd(40, 70), 30, 566), 'walk'], ['face', p.x], ['a', 'idle', rnd(1, 2)]]); }   // 走幾步停一下，聞一聞就退
+      if (w.st > 2 && d < 170 && d > 50 && S.t > (b.pt || 0)) { b.pt = S.t + rnd(18, 32); b.ig = S.t + 9; b.lk = 'c'; var q = p.x + away * (CP(b, p) + 8), m = b.x + (q - b.x) * rnd(0.4, 0.6); plan(b, [['go', m, d > 110 ? 'walk' : 'cr'], ['a', 'idle', rnd(0.6, 1.8)], ['go', q, 'cr'], ['a', 'sn', rnd(1, 2)], ['trust', 0.02], ['go', clamp(q + away * rnd(40, 70), 30, 566), 'walk'], ['face', p.x], ['a', 'idle', rnd(1, 2)]]); }   // 走幾步停一下，聞一聞就退
       return; }
-    if (veg) { if (d > 42 && d < 330) { b.ig = S.t + 0.25; if (!b.L.length || b.lk !== 'f' || Math.abs((b.fx || 0) - p.x) > 30) { b.lk = 'f'; b.fx = p.x; plan(b, [['go', clamp(p.x + away * 24, 30, 566), 'trot', 8], ['face', p.x], ['a', 'idle', 0.5]]); } return; }   // 拿著菜：跟在腳邊
-      if (d <= 42 && b.t >= b.l - 0.1) { b.ig = S.t + rnd(1.5, 3); if (k > 0.8 && S.t > (b.ci || 0)) { b.ci = S.t + 45; b.ig = S.t + 6; plan(b, [['go', clamp(p.x - away * 30, 30, 566), 'trot'], ['go', clamp(p.x + away * 30, 30, 566), 'trot'], ['face', p.x], ['a', 'beg', 1.8]]); } else plan(b, [['face', p.x], ['a', Math.random() < 0.5 ? 'beg' : 'idle', rnd(1.2, 2.4)]]); } return; }   // 討食；很熟才會繞著腳邊跑
+    if (veg) { if (d > 66 && d < 330) { b.ig = S.t + 0.25; if (!b.L.length || b.lk !== 'f' || Math.abs((b.fx || 0) - p.x) > 30) { b.lk = 'f'; b.fx = p.x; plan(b, [['go', clamp(p.x + away * (CP(b, p) + 3), 30, 566), 'trot', 8], ['face', p.x], ['a', 'idle', 0.5]]); } return; }   // 拿著菜：跟在腳邊
+      if (d <= 66 && b.t >= b.l - 0.1) { b.ig = S.t + rnd(1.5, 3); if (k > 0.8 && S.t > (b.ci || 0)) { b.ci = S.t + 45; b.ig = S.t + 6; plan(b, [['go', clamp(p.x + away * rnd(75, 105), 30, 566), 'trot'], ['a', 'hop'], ['go', clamp(p.x + away * (CP(b, p) + 3), 30, 566), 'trot', 8], ['face', p.x], ['a', 'beg', 1.8]]); } else plan(b, [['face', p.x], ['a', Math.random() < 0.5 ? 'beg' : 'idle', rnd(1.2, 2.4)]]); } return; }   // 討食；很熟才會興奮地跑開又跑回來
     if (p.mv && ap > 25 && d < 110 && S.t > (b.gl || 0)) { b.gl = S.t + rnd(12, 22); if (Math.random() < 0.5 && b.t < b.l && b.an === 'idle') plan(b, [['face', p.x], ['a', 'look', 1.3]]); return; }   // 看一眼，繼續做自己的事
-    if (w.st > 1.6 && d < 190 && !b.eat && S.t > (b.pt || 0)) { b.pt = S.t + rnd(22, 40); b.ig = S.t + 8; b.lk = 'c'; var c = [['go', p.x + away * 26, 'walk', 6], ['face', p.x]];
+    if (w.st > 1.6 && d < 190 && !b.eat && S.t > (b.pt || 0)) { b.pt = S.t + rnd(22, 40); b.ig = S.t + 8; b.lk = 'c'; var c = [['go', p.x + away * (CP(b, p) + 3), 'walk', 6], ['face', p.x]];
       plan(b, c.concat(w.st > 5 && Math.random() < 0.5 ? [['a', 'idle', rnd(1, 2)]].concat(groom(1), [['a', 'pet', rnd(4, 8)], ['trust', 0.02]]) : [['a', 'dn'], ['push', p.x], ['a', 'sn', 0.8], ['push', p.x], ['a', 'pet', rnd(3, 6)], ['trust', 0.03], ['a', 'idle', 1]])); } }   // 過來用鼻子頂你、低頭討摸；你在忙就在旁邊理毛休息
   // 看到老鼠就追（在前面看得到、或從背後靠近到 80 以內；牆上的不追）
   function chase(S, b) { if (b.z !== 2 || b.fl) return; var m = null, md = 260; S.rt.R.forEach(function (r) { if (r.dead || r.z !== 2 || r.wl || r.sc > S.t || Math.abs(r.y - F[1]) > 6) return; var d = Math.abs(r.x - b.x); if (b.on !== r.i && (r.x - b.x) * b.f < -8 && d > 80) return; if (d < md) { md = d; m = r; } }); if (!m) { if (b.on) { b.on = 0; b.sa = S.t + 25; plan(b, [['a', 'stand', 2], ['a', 'idle', rnd(1, 3)]]); } return; }
     if (b.on !== m.i) { b.on = m.i; plan(b, [], 1); } b.L = []; b.cur = ['go', clamp(m.x + (b.x < m.x ? -13 : 13), 24, 572), 'run', 5]; if (md < 34) PW.ratScare(S, m); }
   // ---------- 一格 ----------
-  function next(S, b, o) { for (var i = 0; i < 12; i++) { var c = b.cur; if (!c) { c = b.cur = b.L.shift(); if (!c) { if (b.z === 2) kitchen(S, b); else burrow(S, b, o); if (b.t < b.l) return; c = b.cur = b.L.shift(); if (!c) return; } }
-      if (c[0] === 'go') { var lo = b.z ? 24 : c[1] < 76 ? AX : W0, hi = b.z ? 572 : W1; c[1] = clamp(c[1], lo, hi); if (!move(b, c)) return; if (b.on) { act(b, 'idle', 0.12); return; } b.cur = null; continue; }
+  function next(S, b, o) { var dx = b.x - o.x, st0 = b.po !== 'r4' && b.po !== 'r0', same = b.z === o.z;
+    if (st0 && same && b.gh > S.t && Math.abs(dx) < CB(b, o) + 4) { act(b, b.an === 'sleep' ? 'sleep' : 'idle', 0.25); if (b.an === 'sleep') b.po = 'z'; return; }   // 正在讓路：站著不動
+    if (st0 && b.hold > S.t && b.po === 'I') { act(b, 'idle', 0.3); return; }
+    if (!b.cur && (!b.L.length || b.L[0][0] === 'a') && b.po !== 'z' && !b.fl) { if (same && b.z !== 1 && Math.abs(dx) < CB(b, o) - 4 && !(b.gh > S.t) && (o.po === 'z' || !o.v)) { var A0 = b.z ? 26 : R0, A1 = b.z ? 570 : R1, sd = dx || b.s - o.s < 0 ? (dx < 0 ? -1 : 1) : -1, tx = o.x + sd * CB(b, o); if (tx < A0 - 2 || tx > A1 + 2) tx = o.x - sd * CB(b, o); var g0 = ['go', clamp(tx, A0, A1), 'cr']; g0.m = 1; if (Math.abs(g0[1] - b.x) > 6) { b.L.unshift(g0); } }
+      else if (b.z === 2) { var pp = here().filter(function (p) { return Math.abs(p.x - b.x) < CP(b) - 6; })[0]; if (pp) { var s2 = b.x >= pp.x ? 1 : -1, t2 = pp.x + s2 * (CP(b) + 3); if (t2 < 26 || t2 > 570) t2 = pp.x - s2 * (CP(b) + 3); b.L.unshift(['go', t2, 'cr']); b.L[0].m = 1; } } }   // 不小心疊到了：挪開
+    for (var i = 0; i < 12; i++) { var c = b.cur; if (!c) { c = b.cur = b.L.shift(); if (!c) { if (b.z === 2) kitchen(S, b); else burrow(S, b, o); if (b.t < b.l) return; c = b.cur = b.L.shift(); if (!c) return; } }
+      if (c[0] === 'go') { var lo = b.z ? 24 : c[1] < 76 ? AX : R0, hi = b.z ? 572 : R1; c[1] = clamp(c[1], lo, hi);
+        if (!b.fl && b.x !== c[1] && (b.z === 0 ? c[1] < 76 && b.x >= R0 && busy(o) : c[1] === HX && busy(o) && Math.abs(b.x - HX) < 70)) { if (b.po === 'r4' || b.po === 'r0') go(b, b.po === 'r4' ? 'e4' : 'e0', 0, 92); else act(b, 'idle', 0.5); return; }   // 通道有另一隻：在旁邊等
+        if (b.z === 0 && c[1] >= R0 && o.z === 0 && o.x > 76) { var ct = CB(b, o); if (Math.abs(c[1] - o.x) < ct) { var q1 = o.x - ct >= R0 - 1, q2 = o.x + ct <= R1 + 1, lf = q1 && q2 ? b.x < o.x : q1 || !q2 && o.x > 119; c[1] = clamp(lf ? o.x - ct : o.x + ct, R0, R1); if ((c[1] - o.x) * (b.x - o.x) < 0) c.m = 1; } else if ((c[1] - o.x) * (b.x - o.x) < 0 && b.x > 78 && !c.m) { b.cur = null; continue; } }   // 窩裡：待在自己那一側，貼著不疊住
+        if (!move(b, c, S, o)) return; if (b.on) { act(b, 'idle', 0.12); return; } b.cur = null; continue; }
       if (c[0] === 'nib') { b.hg = Math.max(0, b.hg - 0.16); b.cur = null; continue; }
       if (c[0] === 'bite') { var g = (S.gr || []).filter(function (z) { return z.i === c[1]; })[0]; b.cur = null; if (g && Math.abs(g.x - b.x) < 40) { S.gr.splice(S.gr.indexOf(g), 1); b.hg = 0; S.ev.push({ k: 'wbeat', g: g.h.k }); var u = S.rt.gw && S.rt.gw[g.i]; if (u && u !== '-') add(S, { uid: u }, 0.12); } b.eat = 0; continue; }
       if (c[0] === 'trust') { b.cur = null; var q = crew().filter(function (p) { return Math.abs(p.x - b.x) < 80; })[0]; add(S, q, c[1]); continue; }
       // 以下都要先停好、坐好
       if (b.po === 'r4' || b.po === 'r0') { go(b, b.po === 'r4' ? 'e4' : 'e0', 0, 95); return; }
-      if (c[0] === 'push') { b.cur = null; if (b.po === 'f2' && (c[1] - b.x) * b.f > 14) { go(b, 'cr', 4, 0.36); return; } continue; }
+      if (c[0] === 'push') { b.cur = null; if (b.po === 'f2' && (c[1] - b.x) * b.f > CP(b) + 1) { go(b, 'cr', 3, 0.36); return; } continue; }
       if (b.po === 'z' && c[1] !== 'wake' && c[1] !== 'sleep') { act(b, 'wake', 0.9); return; }
       if (b.po === 'f2' && c[1] !== 'sn' && c[0] !== 'in' && c[0] !== 'out') { if (c[1] === 'dn') { b.cur = null; continue; } act(b, 'up'); return; }
       if (c[0] === 'face') { if ((c[1] - b.x) * b.f < 0) act(b, 'turn', rnd(0.45, 0.65)); b.cur = null; if (b.t < b.l) return; continue; }
-      if (c[0] === 'in' || c[0] === 'out') { if (c[0] === 'out' && S.rt.hole < 1) { b.cur = null; continue; } b.cur = null; act(b, 'idle', 0.05); b.z = 1; b.up = c[0] === 'out' ? 1 : 0; b.p = b.up ? 0 : 1; return; }
+      if (c[0] === 'in' && busy(o) || c[0] === 'out' && o.z === 1) { act(b, 'idle', 0.3); return; }   // 一次只過一隻
+      if (c[0] === 'in' || c[0] === 'out') { if (c[0] === 'out' && S.rt.hole < 1) { b.cur = null; continue; }
+        if (c[0] === 'out' && (o.z === 2 && Math.abs(o.x - HX) < CB(b, o) || here().some(function (p) { return Math.abs(p.x - HX) < CP(b) - 4; }))) { b.ow = (b.ow || 0) + 0.6; if (b.ow > 6) { b.ow = 0; b.eat = 0; b.sc = S.t + 5; plan(b, [['go', rnd(R0, R1), 'walk']]); continue; } act(b, 'idle', 0.6); return; } b.ow = 0;   /* 洞口外有人或兔子站著：等一下再出去 */ b.cur = null; act(b, 'idle', 0.05); b.z = 1; b.up = c[0] === 'out' ? 1 : 0; b.p = b.up ? 0 : 1; return; }
       if (c[1] === 'sn' && b.po !== 'f2') { act(b, 'dn'); return; }
-      b.cur = null; if (c[1] === 'hop') go(b, 'hop', clamp(b.f > 0 ? 572 - b.x : b.x - 24, 14, 26), 90); else act(b, c[1], c[2]); return; } }
+      b.cur = null; if (c[1] === 'str' && same && Math.abs(b.x - o.x) < 46) act(b, 'idle', 1); else if (c[1] === 'hop') { var fo = front(S, b, o, b.f); go(b, 'hop', clamp(Math.min(b.f > 0 ? 572 - b.x : b.x - 24, fo ? fo.g : 99), 4, 26), 90); } else act(b, c[1], c[2]); return; } }
   function step(S, b, o, dt) { b.en = clamp(b.en + (b.an === 'sleep' ? 0.03 : b.v > 150 ? -0.012 : -0.006) * dt, 0, 1); b.hg = Math.min(1, b.hg + 0.007 * dt); b.t += dt; b.q = clamp(b.q + (b.z === 0 ? 0.25 : -1) * dt, -25, 40);   /* 出門的額度：窩裡 4 秒換外面 1 秒 → 約八成時間在窩裡 */ if (b.eat && !(S.gr || []).some(function (g) { return g.i === b.eat; })) b.eat = 0;
-    if (b.z === 1) { b.p += (b.up ? dt : -dt) / 0.5; if (b.p >= 1 && b.up) { b.z = 2; b.x = HX; b.f = Math.random() < 0.5 ? 1 : -1; act(b, 'idle', 0.15); } else if (b.p <= 0 && !b.up) { b.z = 0; b.x = AX; b.f = 1; b.fl = 0; act(b, 'idle', 0.05); } return; }
+    if (b.z === 1) { b.p += (b.up ? dt : -dt) / 0.5; if (b.p >= 1 && b.up) { b.z = 2; b.x = HX; var nb = here().concat(o.z === 2 ? [o] : []).sort(function (p, q) { return Math.abs(p.x - HX) - Math.abs(q.x - HX); })[0]; b.f = nb && Math.abs(nb.x - HX) < 90 ? nb.x > HX ? -1 : 1 : Math.random() < 0.5 ? 1 : -1; act(b, 'idle', 0.15); } else if (b.p <= 0 && !b.up) { b.z = 0; b.x = AX; b.f = 1; b.fl = 0; act(b, 'idle', 0.05); } return; }
     smell(S, b); people(S, b, dt); chase(S, b);
-    if (isG(b.an) && b.v) b.x = b.a + b.f * gAt(gOf(b), b.t).x; if (b.t < b.l) return;
+    if (isG(b.an) && b.v) { b.x = b.a + b.f * gAt(gOf(b), b.t).x; if (o.gh > S.t && Math.abs(b.x - o.x) < CB(b, o)) o.gh = Math.max(o.gh, S.t + 0.5);
+      if (b.z === 2 && b.d > 4 && !(b.sq > S.t)) { var hit = here().filter(function (p) { var q = (p.x - b.x) * b.f; return q > 2 && q < CP(b, p) - 4 && (p.x - b.a) * b.f >= CP(b, p) - 4; })[0]; if (hit) { b.x = hit.x - b.f * (CP(b, hit) - 3); act(b, 'idle', 0.18); return; } } }   // 跳到一半撞上走過來的玩家：停下來
+    if (b.t < b.l) return;
     if (b.an === 'turn' && !b.td) { b.f = -b.f; b.an = 'idle'; } next(S, b, o); }
   PW.wbTick = function (S, dt, cli) { var rt = S.rt; if (!rt) return; if (cli) { (rt.H || []).forEach(function (b) { wbCli(b, dt); }); return; }
     if (!rt.H || !rt.H[0] || !rt.H[0].L || rt.H[0].bo == null) rt.H = [make(0), make(1)]; track(S, dt); rt.H.forEach(function (b, i) { step(S, b, rt.H[1 - i], dt); }); };
@@ -132,6 +163,9 @@
   PW.wbUn = function (S, L) { var H = S.rt.H || []; S.rt.H = L.map(function (a, i) { var b = H[i]; if (!b || b.L || !b.Q) b = { t: 0, ck: 0, Q: [], n: -1 }; var q = b.Q[b.Q.length - 1], z = q || b; if (z.n !== a[4] || z.z !== a[2] >> 1) b.Q.push({ n: a[4], x: a[0], f: a[1], z: a[2] >> 1, up: a[2] & 1, an: KS[a[3]], p: a[5], l: a[7] || 1, d: a[8] || 0, v: a[9] || 0, at: b.ck - (a[10] || 0) + 0.16 }); b.s = a[6]; if (b.n < 0) { b.Q[0].at = b.ck - (a[10] || 0); wbCli(b, 0); } return b; }); };
   function wbCli(b, dt) { if (!b.Q) { b.t = Math.min(b.t + dt, b.l || 1); return; }   /* 剛從主機變成隊友，還沒收到第一包：先停在原地 */ b.ck += dt; b.t += dt; while (b.Q.length && b.ck >= b.Q[0].at) { var q = b.Q.shift(), ox = b.x, oz = b.z; ['n', 'f', 'z', 'up', 'an', 'l', 'd', 'v'].forEach(function (k) { b[k] = q[k]; }); if (oz !== q.z || q.z === 1) b.p = q.p; b.a = b.x = q.x; b.t = b.ck - q.at; b.e = ox != null && oz === q.z && Math.abs(ox - q.x) < 40 ? ox - q.x : 0; }
     if (b.z === 1) b.p = clamp(b.p + (b.up ? dt : -dt) / 0.5, 0, 1); if (b.e) b.e *= Math.max(0, 1 - dt * 9); if (isG(b.an) && b.v) b.x = b.a + b.f * gAt(gOf(b), b.t).x; }
+  // 玩家往兔子走：先擋 0.75 秒，之後照楓葉世界直接走過去；放開方向就重算，完全離開後才會再擋。跳起來、衝刺、被打飛不擋
+  PW.wbWall = function (S, m, nx, dir, dt) { var H = S.rt && S.rt.H; m.bk = 0; if (!H) return nx; var P = m.wp = m.wp || [{}, {}], low = m.fl === 1 && !m.knock && !(m.dt > 0); H.forEach(function (b, i) { var w = P[i] || (P[i] = {}), ct = CP(b, m), d = b.x - m.x, a = Math.abs(d); if (b.z !== 2 || a > ct + 4) { w.ok = 0; if (b.z !== 2 || a > ct + 14) w.t = 0; return; } if (!low) { if (a < ct) w.ok = 1; return; } if (w.ok || a < 6) return; var sd = d > 0 ? 1 : -1; if (dir !== sd) w.t = 0;
+      if ((nx - m.x) * sd > 0 && (b.x - nx) * sd < ct) { if (dir === sd) { w.t = (w.t || 0) + dt; m.bk = 1; if (w.t >= 0.75) { w.ok = 1; w.t = 0; m.bk = 0; return; } } nx = a >= ct ? b.x - sd * ct : m.x; } }); return nx; };
   // 熟悉度跟著紀錄走
   var rs = PW.ratSlow, ru = PW.ratUnS; if (rs) { PW.ratSlow = function (S) { var o = rs(S), T = S.rt && S.rt.bt; if (o && T) { o.bt = {}; Object.keys(T).forEach(function (k) { o.bt[k] = Math.round(T[k] * 1000) / 1000; }); } return o; }; PW.ratUnS = function (S, d) { ru(S, d); if (S.rt && d) S.rt.bt = d.bt || S.rt.bt || {}; }; }
   // ---------- 畫面 ----------
@@ -179,6 +213,6 @@
   var K3 = 0.5;
   PW.wbLab = { gait: gait, gAt: gAt, isG: isG, plan: plan, make: make, kn: kn };
   // 窩裡（畫面座標由 pw-rat.js 算好傳進來）
-  PW.wbUnder = function (S, dt, X, fy, k) { if (!N || !S.rt.H) return; S.rt.H.forEach(function (b) { if (b.z === 0) one(b, X(b.x), fy + 1, k); else if (b.z === 1 && b.p < 0.4) { var c = PW.D.ctx(); c.save(); c.globalAlpha = 1 - b.p / 0.4; one(b, X(AX), fy + 1, k, 'idle'); c.restore(); } }); };
-  PW.wbTop = function (S, dt) { if (!N || !S.rt.H) return; S.rt.H.forEach(function (b) { if (b.z === 2) one(b, b.x, F[1] + 2, 1); else if (b.z === 1 && b.p > 0.6) { var c = PW.D.ctx(); c.save(); c.globalAlpha = (b.p - 0.6) / 0.4; one(b, HX, F[1] + 2, 1, 'idle'); c.restore(); } }); };
+  PW.wbUnder = function (S, dt, X, fy, k) { if (!N || !S.rt.H) return; S.rt.H.slice().sort(function (p, q) { return (p.v ? 1 : 0) - (q.v ? 1 : 0); }).forEach(function (b) { if (b.z === 0) one(b, X(b.x), fy + 1, k); else if (b.z === 1 && b.p < 0.4) { var c = PW.D.ctx(); c.save(); c.globalAlpha = 1 - b.p / 0.4; one(b, X(AX), fy + 1, k, 'idle'); c.restore(); } }); };
+  PW.wbTop = function (S, dt) { if (!N || !S.rt.H) return; S.rt.H.slice().sort(function (p, q) { return (p.v ? 1 : 0) - (q.v ? 1 : 0); }).forEach(function (b) { if (b.z === 2) one(b, b.x, F[1] + 2, 1); else if (b.z === 1 && b.p > 0.6) { var c = PW.D.ctx(); c.save(); c.globalAlpha = (b.p - 0.6) / 0.4; one(b, HX, F[1] + 2, 1, 'idle'); c.restore(); } }); };
 })(typeof window !== 'undefined' ? window : globalThis);
