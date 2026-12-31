@@ -6,8 +6,8 @@
 // ==========================================================================
 (function (G) {
   var PW = G.PW, F = PW.FL, HX = 184, AX = 14, W0 = 88, W1 = 152;   // HX＝廚房的洞；AX＝窩裡的洞；窩的座標：0–60 是通道，60–176 是房間
-  // 每個動作平常做多久（秒）。速度照真的兔子：慢跳時後腳著地約 0.4 秒、整步 0.6 秒；奔跑每秒 3.6～3.8 步；嚼東西每秒 2 下；睡著時每分鐘呼吸 36 下
-  var M = PW.WBM = { idle: 2.5, beg: 1.8, doze: 4.6, stand: 3, paws: 2.6, ear: 2.4, wash: 4.6, str: 1.8, look: 2.6, sleep: 20, eat: 3, turn: 0.9, pet: 3, wake: 1.4, dn: 0.45, sn: 1.2, up: 0.42, cr: 0.4, lop: 0.6, hop: 0.7, sA: 0.4, gS: 0.6, gB: 0.3, e4: 0.17, shf: 0.5, lick: 5, scr: 1.4, dig: 1.9, flop: 1.35, side: 24, wakeY: 1.4 };
+  // 每個動作平常做多久（秒）。不照分解圖上寫的秒數，照真兔子（有實測的用實測，沒有的由體型相近的動物推算）。速度照真的兔子：慢跳時後腳著地約 0.4 秒、整步 0.6 秒；奔跑每秒 3.6～3.8 步；嚼東西每秒 2 下；睡著時每分鐘呼吸 36 下
+  var M = PW.WBM = { idle: 2.5, beg: 1.8, doze: 4.6, stand: 3, paws: 2.6, ear: 2.4, wash: 4.6, str: 4, look: 2.6, sleep: 20, eat: 3, turn: 1, pet: 3, wake: 2.2, dn: 0.45, sn: 1.2, up: 0.42, cr: 0.4, lop: 0.6, hop: 0.7, sA: 0.4, gS: 0.6, gB: 0.3, e4: 0.17, shf: 0.5, lick: 5, scr: 1.9, dig: 1.9, flop: 1.25, side: 24, wakeY: 2.3 };
   var MIN = { eat: 1.65, stand: 1.4, paws: 1.3, wash: 1.6, ear: 1.4, pet: 1.5, look: 1, beg: 1 };   // 再趕也不能比這個快
   var VEG = { cab: 1, cabC: 1, tom: 1, tomC: 1, ban: 1, str: 1, pap: 1, papC: 1 };   // 兔子吃的：菜葉和水果（洋蔥、肉、麵包不吃）
   function rnd(a, b) { return a + Math.random() * (b - a); } function pick(L) { return L[Math.floor(Math.random() * L.length)]; } function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -29,7 +29,8 @@
     var gr = SUM[an] * sz, ks = gr ? Math.min(1, d / gr) : 1, air = Math.max(0, d - gr), slow = an !== 'gB' && an !== 'e4', big = an === 'hop', qa = big ? 0.27 : clamp(air / (v * (slow ? 1.3 : 1)), 0.07, 0.34), h = lw ? 1.8 : big ? 11 : clamp(130 * qa * qa * (slow ? 1.6 : 1), 1.2, 9);
     GT[an].forEach(function (g) { var c = g[2], dx = g[3] * sz * ks, q = dx / v, e = '', a0 = 0, a1 = 0;
       if (c === 'u') { dx = air * 0.42; q = qa * 0.42; a1 = 0.42; } else if (c === 'n') { dx = air * 0.58; q = qa * 0.58; a0 = 0.42; a1 = 1; }
-      else if (c === 'p') { q = clamp(dx / (v * 0.72), 0.075, 0.24); e = 'a'; } else if (c === 'l' && slow) { q = clamp(dx / (v * 0.86), 0.05, 0.26); e = 'd'; } else if (c === 'c') { q = clamp(7.5 / v, 0.07, 0.18); e = 's'; } else if (c === 'e') { q = clamp(15 / v, 0.09, 0.22); e = 'o'; }
+      else if (c === 'p') { q = clamp(dx / (v * 0.49), 0.075, 0.34); e = 'a'; } else if (c === 'l' && slow) { q = clamp(dx / (v * 0.86), 0.05, 0.26); e = 'd'; } else if (c === 'c') { q = clamp(13.5 / v, 0.08, 0.3); e = 's'; }   // 後腳先跟上、踩穩，再蹬：真兔子慢跳時後腳每步踩地約 0.35～0.4 秒
+      else if (c === 'e') { q = clamp(15 / v, 0.09, 0.22); e = 'o'; }
       q = Math.max(0.026, q); R.L.push({ a: g[0], b: g[1], u0: 0, u1: 1, t0: t, d: q, x0: x, dx: dx, h: a1 ? h : 0, a0: a0, a1: a1, e: e, air: a1 ? 1 : 0 }); t += q; x += dx; }); R.T = t; R.X = x; return GC[k] = R; }
   function gAt(R, t) { t = clamp(t, 0, R.T - 1e-5); var i = 0, L = R.L; while (i < L.length - 1 && t >= L[i].t0 + L[i].d) i++; var g = L[i], u = (t - g.t0) / g.d, w = u; if (g.e === 's') u = u * u * (3 - 2 * u); else if (g.e === 'a') u = u * (0.35 + 0.65 * u); else if (g.e === 'd') u = u * (1.4 - 0.4 * u); else if (g.e === 'o') u = 1 - (1 - u) * (1 - u); if (g.air) w = g.a0 + (g.a1 - g.a0) * w; return { p: [g.a, g.b, g.u0 + (g.u1 - g.u0) * u], x: g.x0 + g.dx * u, y: g.air ? -4 * g.h * w * (1 - w) : 0, air: g.air }; }
   function gOf(b) { return gait(b.an, b.d, b.v, b.s, b.z === 0 && b.a < 96 ? 1 : 0); }   // 通道裡用一樣的跳法，只是跳得低
@@ -44,9 +45,9 @@
   function act(b, an, l) { b.x += b.f * ofs(b); if (an === 'wake' || an === 'wakeY') b.cz = 0; var o = b.t - b.l, q = l; b.an = an; b.t = o > 0 && o < 0.06 ? o : 0; b.n = (b.n + 1) % 100; b.k = isG(an) || an === 'idle' || an === 'sleep' ? 1 : tempo(b); if (l == null) q = M[an] * b.k; else if (l <= 0.5) b.k = 1; else if (/^(turn|dn|up|wake|wakeY|flop|str)$/.test(an)) q = l * b.k; b.l = Math.max(MIN[an] || 0, q); b.a = b.x; b.d = 0; b.v = 0; b.l = fit(vary(b, an), b.l, b.k); b.po = END[an] || 'I'; }   // n 每換一次加 1，隊友那邊才知道換了
   function go(b, an, d, v) { act(b, an, 1); b.d = Math.round(d * 10) / 10; b.v = Math.round(v * 100) / 100; b.l = gOf(b).T; }
   // 排一串要做的事：['go', x, 走法]、['a', 動作, 秒]、['face', x]、['in']、['out']。qk＝嚇到，馬上收
-  function plan(b, L, qk) { b.L = L; b.cur = null; if (isG(b.an) || b.t >= b.l) return; if (dn(b)) { act(b, wk(b), qk ? 0.5 : null); return; } if (b.an === 'turn') return; if (b.po === 'f2') { act(b, 'up', qk ? 0.2 : 0.4); return; } if (b.an !== 'idle' && b.an !== 'wake' && b.an !== 'wakeY') act(b, 'idle', qk ? 0.15 : 0.26); else if (b.an === 'idle') b.l = b.t; }   // 做到一半被打斷：先收回坐姿；腳在空中就等落地
-  // 走法：[速度, 一步多長]。身體 38 單位≈真兔子 38 公分：慢跳每秒 2 跳、小跑 2.6、奔跑 3.3、逃命 3.8（靠步伐拉長變快，不是腳踩得更快）
-  var WK = { walk: [66, 32], trot: [112, 43], dash: [160, 54], run: [210, 64], flee: [310, 82] };
+  function plan(b, L, qk) { b.L = L; b.cur = null; if (isG(b.an) || b.t >= b.l) return; if (dn(b)) { act(b, wk(b), qk ? rnd(0.24, 0.36) : null); return; } if (b.an === 'turn') return; if (b.po === 'f2') { act(b, 'up', qk ? 0.2 : 0.4); return; } if (b.an !== 'idle' && b.an !== 'wake' && b.an !== 'wakeY') act(b, 'idle', qk ? 0.15 : 0.26); else if (b.an === 'idle') b.l = b.t; }   // 做到一半被打斷：先收回坐姿；腳在空中就等落地
+  // 走法：[速度, 一步多長]。身體 38 單位≈真兔子 38 公分：慢跳每秒約 1.5 跳、小跑 2.6、奔跑 3.4、逃命 3.9（靠步伐拉長變快，不是腳踩得更快）
+  var WK = { walk: [64, 31], trot: [116, 44], dash: [178, 58], run: [250, 74], flee: [390, 100] };
   // 每隻的速度也看個性和狀態：膽大的步伐大、膽小的步伐小但逃得快；累了走慢
   function pace(b, st) { var w = WK[st] || WK.walk, fast = st === 'flee' || st === 'run', e = clamp(b.en, 0, 1); return [w[0] * (fast ? 1.08 - 0.12 * b.bo : 0.8 + 0.2 * b.bo + 0.18 * e), w[1] * (fast ? 1 : 0.88 + 0.2 * b.bo)]; }
   // ---------- 實體 ----------
@@ -75,8 +76,8 @@
   // 走下一步。回傳 1＝到了
   function move(b, c, S, o) { var x = c[1], st = c[2], r = x - b.x, ar = Math.abs(r), dir = r > 0 ? 1 : -1, w = pace(b, st), up = b.po === 'r4', fast = st === 'run' || st === 'flee', tun = b.z === 0 && (b.x < 76 || x < 76);
     if (ar < (tun ? 4 : 6) || c[3] && ar < c[3]) { if (up) { go(b, 'e4', 0, w[0]); return 0; } return 1; }
-    if (dn(b)) { act(b, wk(b), fast ? 0.5 : null); return 0; }
-    if (dir !== b.f) { if (up) go(b, 'e4', 0, w[0]); else if (b.po === 'f2') act(b, 'up', fast ? 0.22 : 0.4); else act(b, 'turn', fast ? rnd(0.38, 0.48) : st === 'trot' || st === 'dash' ? rnd(0.6, 0.8) : rnd(0.95, 1.3)); return 0; }
+    if (dn(b)) { act(b, wk(b), fast ? rnd(0.24, 0.36) : null); return 0; }
+    if (dir !== b.f) { if (up) go(b, 'e4', 0, w[0]); else if (b.po === 'f2') act(b, 'up', fast ? 0.22 : 0.4); else act(b, 'turn', fast ? rnd(0.26, 0.38) : st === 'trot' || st === 'dash' ? rnd(0.42, 0.6) : rnd(0.62, 1.4)); return 0; }
     var ob = front(S, b, o, dir), tg = ar, must = c.m || x === HX || x === AX;
     if (ob && ob.k === 'r' && tg > ob.g) { if (tg < ob.g + ob.ct * 2 && !must) { if (ob.g < 7) { if (up) { go(b, 'e4', 0, w[0]); return 0; } return 1; } ar = ob.g; }   // 要去的地方有另一隻：停在牠旁邊，身體貼著
       else if (st === 'flee') { pass(S, b, o); ob = null; }   // 逃命時不等
@@ -95,20 +96,21 @@
         b.wt = (b.wt || 0) + 0.5; if (b.wt > 3 || tg < 34 && fast) { b.wt = 0; b.sq = S.t + 2.5; } else { act(b, 'idle', 0.5); return 0; } }   // 一定要過去（回窩、吃東西）又一直被擋著：等 3 秒後從後面鑽過
       else ar = ob.g; } else b.wt = 0;
     if (b.po === 'f2') { act(b, 'up', fast ? 0.22 : 0.4); return 0; }
-    var V = (b.z || fast ? w[0] : Math.min(w[0], 62)) * rnd(0.93, 1.07), L = b.z ? w[1] : fast ? 40 : 27, k = Math.max(1, Math.round(ar / L)), d = ar / k * (k > 1 ? rnd(0.9, 1.1) : 1), gal = V > 100, min = SUM[gal ? 'gB' : 'gS'] * b.s + 1.5;
-    if (!up) { if (ar < 21 * b.s || st === 'cr' && ar < 26) { var m = Math.max(1, Math.ceil(ar / (10.5 * b.s) - 0.15)); go(b, 'shf', ar / m, rnd(40, 52)); return 0; }   // 只挪一點點：前腳伸出去、後腳跟上
+    var V = (b.z ? w[0] : Math.min(w[0], fast ? 150 : 60)) * (fast ? rnd(0.94, 1.06) : rnd(0.84, 1.14)), L = b.z ? w[1] : fast ? 40 : 27, k = Math.max(1, Math.round(ar / L)), d = ar / k * (k > 1 ? rnd(0.9, 1.1) : 1), gal = V > 100, min = SUM[gal ? 'gB' : 'gS'] * b.s + 1.5;
+    if (gal) V *= clamp(d / L, 0.62, 1.1);   // 步伐小的時候速度跟著慢，不會變成腳亂踩
+    if (!up) { if (ar < 21 * b.s || st === 'cr' && ar < 26) { var m = Math.max(1, Math.ceil(ar / (10.5 * b.s) - 0.15)); go(b, 'shf', ar / m, rnd(32, 52)); return 0; }   // 只挪一點點：前腳伸出去、後腳跟上
       if (st === 'cr') { m = Math.max(1, Math.round(ar / 28)); go(b, 'lop', ar / m, 58); return 0; }
-      if (k === 1 || ar < 36) go(b, 'lop', Math.min(ar, 46), V * 0.9); else go(b, 'sA', Math.max(21.5 * b.s, d * 0.8), V * 0.92); return 0; }   // 起步小
+      if (k === 1 || ar < 36) go(b, 'lop', Math.min(ar, 46), V * 0.9); else go(b, 'sA', Math.max(21.5 * b.s, d * (gal ? 0.68 : 0.8)), V * (gal ? 0.72 : 0.92)); return 0; }   // 第一步小、還在加速
     if (ar < Math.max(min, gal ? L * 0.62 : 0)) { go(b, 'e4', 0, w[0]); return 0; }
     if (k === 1 && gal) V *= 0.86; go(b, gal ? 'gB' : 'gS', Math.max(min, Math.min(d, ar)), V); return 0; }
   // 理毛有固定順序：先舔前掌，再抹臉，最後理耳朵
   // 癢了就用後腳抓一下：多半夾在理毛前後，有時單獨抓
-  function groom(k) { var L = [['a', 'paws', rnd(1.8, 3)], ['a', 'wash', rnd(2.4, 5)]]; if (!k) L.push(['a', 'ear', rnd(1.8, 3.4)]); if (Math.random() < 0.38) L.splice(Math.random() < 0.5 ? 0 : L.length, 0, ['a', 'scr', rnd(1, 2.2)], ['a', 'idle', rnd(0.3, 1)]); return L; }
+  function groom(k) { var L = [['a', 'paws', rnd(1.8, 3)], ['a', 'wash', rnd(2.4, 5)]]; if (!k) L.push(['a', 'ear', rnd(1.8, 3.4)]); if (Math.random() < 0.38) L.splice(Math.random() < 0.5 ? 0 : L.length, 0, ['a', 'scr', rnd(1.2, 3)], ['a', 'idle', rnd(0.3, 1)]); return L; }
   // 側躺要有地方：前後都不能碰到另一隻、牆或玩家
   function roomY(S, b, o, x) { return (b.z === 0 ? x >= R0 + 5 && x <= R1 - 6 : x > 52 && x < 548) && !(o.z === b.z && Math.abs(x - o.x) < 25 * b.s + hw(o) - 1) && !(b.z === 2 && here().some(function (p) { return Math.abs(p.x - x) < 46; })); }
   function flopP(b) { return 0.26 + 0.4 * b.bo; }   // 側躺＝很放心：膽大的常側躺，膽小的多半縮著睡（真兔子躺著的時間約三分之一是側躺）
   // 挖土：一陣一陣，挖幾下停下來聞一聞、抖抖前掌，再挖
-  function digs() { var L = [], n = 1 + Math.floor(Math.random() * 2.6); for (var i = 0; i < n; i++) { L.push(['a', 'dig', rnd(1.6, 3.2)]); if (i < n - 1) L.push(['a', 'idle', rnd(0.3, 1.2)]); } return L; }
+  function digs() { var L = [], n = 1 + Math.floor(Math.random() * 2.6); for (var i = 0; i < n; i++) { L.push(['a', 'dig', rnd(2.1, 3.8)]); if (i < n - 1) L.push(['a', 'idle', rnd(0.3, 1.6)]); } return L; }
   // 前面（後面）還有多少空位
   function gapF(S, b, o, dir) { var w = b.z ? dir > 0 ? 572 - b.x : b.x - 24 : dir > 0 ? R1 - b.x : b.x - R0, B = front(S, b, o, dir); return Math.min(w, B ? B.g : 999); }
   function boss(S) { return S.w % PW.RD === 0 && S.ph === 'wave'; }
@@ -146,7 +148,7 @@
     if (b.fo && S.t > b.fo) { var fo = S.t - b.fo < 8 && o.z && !boss(S); b.fo = 0; if (fo && (!b.fu || Math.random() < 0.5)) { plan(b, [['go', AX, 'walk'], ['out'], ['a', 'look', rnd(1, 2)]]); return; } }   // 看到另一隻出去，有時也跟著去
     if (Math.random() < 0.1 + 0.08 * b.bo && S.t > (b.dg || 0)) { b.dg = S.t + rnd(25, 60); var dx = o.z === 0 && o.x > 128 ? b.x : rnd(145, R1 - 1); plan(b, [['go', dx, 'walk']].concat(dx === b.x ? [] : [['face', 400]], digs(), [['a', Math.random() < 0.5 ? 'paws' : 'idle', rnd(1.4, 2.6)], ['a', 'idle', rnd(0.5, 2)]])); return; }   // 整理窩：多半挖最裡面那面牆
     if (o.z === 0 && o.x > 78 && o.po !== 'y' && S.t > (b.lt || 0) && Math.random() < (rest(S) ? 0.12 : 0.2)) { b.lt = o.lt = S.t + rnd(15, 40); plan(b, pals(b, o).concat([['a', 'idle', rnd(1, 3)]])); return; }
-    if (r < 0.3) plan(b, [['go', rnd(R0, R1), 'walk'], ['a', 'idle', rnd(1, 4)]]); else if (r < 0.35) plan(b, [['a', 'scr', rnd(1, 2.4)], ['a', 'idle', rnd(0.8, 3)]]); else if (r < 0.44) plan(b, groom()); else if (r < 0.54 && !b.fu) { b.hg = Math.max(0, b.hg - 0.05); plan(b, [['a', 'eat', rnd(1.8, 4)], ['a', 'idle', 1.5]]); } else if (r < 0.62 && b.en > 0.55) plan(b, [['a', 'look'], ['a', 'turn'], ['a', 'idle', rnd(1.5, 3)]]); else if (r < 0.7) plan(b, [['go', mx, 'walk'], ['close'], ['a', 'pet', rnd(3, 7)]]);   // 互相靠著
+    if (r < 0.3) plan(b, [['go', rnd(R0, R1), 'walk'], ['a', 'idle', rnd(1, 4)]]); else if (r < 0.35) plan(b, [['a', 'scr', rnd(1.2, 3.2)], ['a', 'idle', rnd(0.8, 3)]]); else if (r < 0.44) plan(b, groom()); else if (r < 0.54 && !b.fu) { b.hg = Math.max(0, b.hg - 0.05); plan(b, [['a', 'eat', rnd(1.8, 4)], ['a', 'idle', 1.5]]); } else if (r < 0.62 && b.en > 0.55) plan(b, [['a', 'look'], ['a', 'turn'], ['a', 'idle', rnd(1.5, 3)]]); else if (r < 0.7) plan(b, [['go', mx, 'walk'], ['close'], ['a', 'pet', rnd(3, 7)]]);   // 互相靠著
     else plan(b, [['a', 'idle', rnd(3, 8)]]); }
   function kitchen(S, b) { var r = Math.random(), g = food(S, b);
     if (g) { var w = shy(S, b, g); if (w) { b.eat = g.i; plan(b, [['face', w.x], ['a', 'idle', rnd(1, 2)]]); return; } b.eat = g.i; plan(b, dine(b, g)); return; }   // 地上有菜葉水果：過去吃掉；跟旁邊的人不熟就等他走開
@@ -158,7 +160,7 @@
     if (r < 0.74) { b.lk = 'g'; var d = rnd(110, 340) * (b.bo > 0.5 ? 1.15 : 0.8), x = b.x + (b.x < 300 ? 1 : -1) * d * (Math.random() < 0.8 ? 1 : -1); if (x < 40 || x > 560) x = rnd(60, 540); if (like(S, x) < 0.3) x = spotK(S, b, function () { return rnd(50, 550); }); var L = [['go', x, 'walk'], ['a', 'idle', wait(0.3, 3.5)]]; if (d > 210 && Math.random() < 0.35) L.unshift(['go', b.x + (x - b.x) * rnd(0.35, 0.65), 'walk'], ['a', 'idle', wait(0.25, 1.6)]); plan(b, L); return; }   // 有目的地：連著跳過去，中間多半不停
     if (r < (rest(S) ? 0.88 : 0.79) && b.en > 0.45 && last !== 'p') { b.lk = 'p'; var e = b.x < 300 ? 1 : -1, y = b.x + e * rnd(110, 210); plan(b, [['go', y, 'run'], ['a', 'hop'], ['go', y - e * rnd(60, 150), 'run']].concat(Math.random() < 0.6 ? [['a', 'hop']] : [], [['a', 'idle', rnd(3, 7)]])); return; }   // 玩：短衝、急轉、跳起，玩完休息
     b.lk = 'r'; if (rest(S) && r > 0.88 && r < 0.88 + 0.07 * b.bo && !crew(200).some(function (p) { return tr(S, p) < 0.45; }) && roomY(S, b, o, b.x)) { plan(b, [['lie', rnd(6, 14)], ['a', 'str'], ['a', 'idle', rnd(1, 3)]]); return; }   // 備餐時沒有陌生人在：在廚房地上側翻躺一下
-    plan(b, r < 0.92 ? [['a', 'idle', wait(1.5, 9)]] : r < 0.95 ? [['a', 'scr', rnd(1, 2.2)], ['a', 'idle', wait(0.6, 4)]] : groom()); }
+    plan(b, r < 0.92 ? [['a', 'idle', wait(1.5, 9)]] : r < 0.95 ? [['a', 'scr', rnd(1.2, 3)], ['a', 'idle', wait(0.6, 4)]] : groom()); }
   function food(S, b) { return b.fu ? undefined : (S.gr || []).filter(function (g) { return g.f === 1 && g.x < PW.KX && g.h && VEG[g.h.k] && !b.no[g.i] && !(S.rt.H || []).some(function (o) { return o !== b && o.eat === g.i; }); }).sort(function (p, q) { return Math.abs(p.x - b.x) * (1 - 0.5 * fav(b, p)) - Math.abs(q.x - b.x) * (1 - 0.5 * fav(b, q)); })[0]; }
   // 在窩裡聞到廚房一樓地上有菜葉、水果：醒來出去吃（一份只派一隻）
   function smell(S, b) { if (b.z !== 0 || b.eat || b.fl || boss(S) || S.t < b.sc) return; var g = food(S, b), o = S.rt.H[0] === b ? S.rt.H[1] : S.rt.H[0]; if (!g || !o.no[g.i] && (o.z === 2 && !o.eat || o.z === 0 && !o.eat && !o.fu && !(S.t < o.sc) && want(o, g) > want(b, g))) return; b.eat = g.i; plan(b, [['go', AX, 'walk'], ['out'], ['a', 'look', 1]]); }
@@ -208,9 +210,9 @@
       if (c[0] === 'nib') { b.hg = Math.max(0, b.hg - 0.06); b.cur = null; continue; }
       if (c[0] === 'bite') { var g = (S.gr || []).filter(function (z) { return z.i === c[1]; })[0]; b.cur = null; if (g && Math.abs(g.x - b.x) < 40) { var fv = fav(b, g); if (fv < 0 && b.hg < 0.6) { b.no[g.i] = 1; b.eat = 0; b.L = [['go', clamp(b.x + (b.x < g.x ? -1 : 1) * rnd(40, 90), 30, 566), 'walk'], ['a', 'idle', rnd(0.8, 2)]]; continue; }   // 不愛吃：聞聞就走，留給另一隻
           S.gr.splice(S.gr.indexOf(g), 1); b.hg = Math.max(0, b.hg - 0.45); S.ev.push({ k: 'wbeat', g: g.h.k }); var u = S.rt.gw && S.rt.gw[g.i]; if (u && u !== '-') { add(S, { uid: u }, 0.12); note(S, rest(S) ? 'r' : 'w', g.x, 1); } b.L = [['a', 'eat', 3.4]].concat(fv > 0 && Math.random() < 0.6 ? [['a', 'hop']] : [], [['a', 'idle', 0.8]], Math.random() < 0.4 ? groom(1) : []); } b.eat = 0; continue; }
-      if (c[0] === 'lick' || c[0] === 'close') { var lk = c[0] === 'lick', gp; if (b.po === 'r4') { go(b, 'e4', 0, 95); return; } if (c.o == null) c.o = lk ? lkO() : slO(b, o); gp = Math.abs(b.x - o.x) - (lk ? LK(b, o) : SL(b, o)) - c.o; if (b.z !== o.z || gp > 18 || o.v || o.fl || lk && (o.eat || o.po === 'y')) { b.cur = null; continue; }
-        if (!lk && gp < -2) { if ((o.x - b.x) * b.f > 0) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.85, 1.25)); return; } if (b.f < 0 ? b.x + gp > R0 - 6 : b.x - gp < R1 + 6) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', -gp, 0.5); return; } }   // 剛舔完靠太近：轉過身挪一點，背靠背睡
-        if ((o.x - b.x) * b.f < 0 && (lk || gp > 0.8)) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.85, 1.25)); return; }
+      if (c[0] === 'lick' || c[0] === 'close') { var lk = c[0] === 'lick', gp; if (b.po === 'r4') { go(b, 'e4', 0, 95); return; } if (c.o == null) c.o = lk ? lkO() : slO(b, o); gp = Math.abs(b.x - o.x) - (lk ? LK(b, o) : SL(b, o)) - c.o; if (b.z !== o.z || gp > 18 || lk && gp < -5 || o.v || o.fl || lk && (o.eat || o.po === 'y')) { b.cur = null; continue; }
+        if (!lk && gp < -2) { if ((o.x - b.x) * b.f > 0) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.7, 1.4)); return; } if (b.f < 0 ? b.x + gp > R0 - 6 : b.x - gp < R1 + 6) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', -gp, 0.5); return; } }   // 剛舔完靠太近：轉過身挪一點，背靠背睡
+        if ((o.x - b.x) * b.f < 0 && (lk || gp > 0.8)) { act(b, b.po === 'f2' ? 'up' : 'turn', b.po === 'f2' ? 0.4 : rnd(0.7, 1.4)); return; }
         if (gp > 0.8) { if (b.po !== 'f2') act(b, 'dn'); else go(b, 'cr', gp, 0.5); return; } if (b.po === 'f2') { act(b, 'up'); return; }   // 往前挪到真的碰到
         b.cur = null; b.cz = o.cz = S.t + (lk ? 8 : 60); if (!lk) continue; act(b, 'lick', c[1]); if (!dn(o)) plan(o, [['face', b.x], ['a', 'pet', Math.max(1.5, c[1] - 0.7)]].concat(c[2] ? [['a', 'idle', rnd(0.3, 1)], ['lick', rnd(3, 6), 0]] : [['a', 'idle', rnd(0.5, 2)]])); if (c[2]) b.L = [['a', 'idle', 0.3], ['a', 'pet', rnd(3.5, 6)]].concat(b.L); return; }   // 舔毛
       if (c[0] === 'trust') { b.cur = null; var q = crew().filter(function (p) { return Math.abs(p.x - b.x) < 80; })[0]; add(S, q, c[1]); continue; }
@@ -220,7 +222,7 @@
       if (b.po === 'z' && c[1] !== 'wake' && c[1] !== 'sleep' || b.po === 'y' && c[1] !== 'wakeY' && c[1] !== 'side') { act(b, wk(b)); return; }
       if (c[0] === 'lie') { b.cur = null; if (b.po === 'f2') { b.cur = c; act(b, 'up'); return; } if (!roomY(S, b, o, b.x)) { b.L.unshift(['a', 'doze', rnd(4, 7)], ['a', 'sleep', c[1]], ['a', 'wake']); continue; } b.L.unshift(['a', 'side', c[1]], ['a', 'wakeY']); act(b, 'flop'); return; }   // 側翻 → 側睡 → 起來；沒地方躺就縮著睡
       if (b.po === 'f2' && c[1] !== 'sn' && c[0] !== 'in' && c[0] !== 'out') { if (c[1] === 'dn') { b.cur = null; continue; } act(b, 'up'); return; }
-      if (c[0] === 'face') { if ((c[1] - b.x) * b.f < 0) act(b, 'turn', b.sf > 0 ? rnd(0.55, 0.72) : rnd(0.75, 1.2)); b.cur = null; if (b.t < b.l) return; continue; }
+      if (c[0] === 'face') { if ((c[1] - b.x) * b.f < 0) act(b, 'turn', b.sf > 0 ? rnd(0.42, 0.58) : rnd(0.62, 1.4)); b.cur = null; if (b.t < b.l) return; continue; }
       if (c[0] === 'in' || c[0] === 'out') { if (c[0] === 'out' && S.rt.hole < 1) { b.cur = null; continue; }
         if (c[0] === 'out' && here().some(function (p) { return Math.abs(p.x - HX) < CP(b) - 4; })) { b.ow = (b.ow || 0) + 0.6; if (b.ow > 6) { b.ow = 0; b.eat = 0; b.sc = S.t + 5; plan(b, [['go', rnd(R0, R1), 'walk']]); continue; } act(b, 'idle', 0.6); return; } b.ow = 0;   /* 洞口外有人站著：等一下再出去 */ b.cur = null; act(b, 'idle', 0.05); b.z = 1; b.up = c[0] === 'out' ? 1 : 0; b.p = b.up ? 0 : 1; return; }
       if (c[1] === 'sn' && b.po !== 'f2') { act(b, 'dn'); return; }
@@ -252,31 +254,31 @@
   // 時間表：[位置, 走到這裡花幾秒]；位置＝姿勢名，或 [甲, 乙, 比例]。i 開頭、c 中間重複、o 收尾，每個動作都從坐著開始、回到坐著
   var TL = {
     idle: { i: [], c: [['I', 1]], o: [] },
-    turn: { i: [['t1', 0.19], ['t2', 0.17], ['t3', 0.14], ['b', 0.13], ['~t3', 0.13], ['~t2', 0.14], ['~t1', 0.16], ['~I', 0.19]] },   // 放鬆轉身約 1.25 秒
-    turnF: { i: [['a1', 0.2], ['a2', 0.18], ['F', 0.16], ['F', 0.05], ['~a2', 0.16], ['~a1', 0.18], ['~I', 0.2]] }, turnJ: { i: [['j1', 0.08], ['j2', 0.07], ['b', 0.06], ['~j2', 0.06], ['~j1', 0.07], ['~I', 0.08]] },   // 逃跑急轉約 0.45 秒
+    turn: { i: [['t1', 0.17], ['t2', 0.15], ['t3', 0.12], ['b', 0.11], ['~t3', 0.11], ['~t2', 0.12], ['~t1', 0.14], ['~I', 0.17]] }, turnP: { i: [['t1', 0.17], ['t1', 0.26], ['t2', 0.13], ['t3', 0.1], ['b', 0.1], ['~t3', 0.1], ['~t2', 0.12], ['~t2', 0.18], ['~t1', 0.13], ['~I', 0.17]] },   // 放鬆時 0.6～1.4 秒，有時轉到一半停一下再把後腳挪過去
+    turnF: { i: [['a1', 0.18], ['a2', 0.16], ['F', 0.14], ['~a2', 0.14], ['~a1', 0.16], ['~I', 0.18]] }, turnFP: { i: [['a1', 0.18], ['a2', 0.16], ['F', 0.14], ['F', 0.4], ['~a2', 0.14], ['~a1', 0.16], ['~I', 0.18]] }, turnJ: { i: [['j1', 0.08], ['j2', 0.07], ['b', 0.05], ['~j2', 0.05], ['~j1', 0.06], ['~I', 0.07]] },   // 逃跑急轉 0.26～0.38 秒（野兔實測最快 180 度約 0.4 秒，家兔體型小、又是從停著轉）
     dn: { i: [['f1', 0.2], ['f2', 0.22]] }, up: { s: 'f2', i: [['f1', 0.2], ['I', 0.2]] }, sn: { s: 'f2', c: [[['f2', 'f4', 0.7], 0.26], [['f2', 'f4', 0.2], 0.22], ['f2', 0.18], [['f2', 'f3', 0.7], 0.3], ['f2', 0.3]] },
-    paws: { i: [['p1', 0.26]], c: [['p2', 0.16], ['p1', 0.16]], o: [['I', 0.26]] },   // 舔前掌每秒 3 下
-    wash: { i: [['p1', 0.26], ['w2', 0.14]], c: [['w3', 0.09], ['w4', 0.1], ['w5', 0.12], ['w4', 0.09], ['w3', 0.09], ['w2', 0.09]], o: [['p1', 0.16], ['I', 0.26]] },   // 抹臉每秒約 1.7 下
-    ear: { i: [['e1', 0.24], ['e2', 0.2]], c: [['e3', 0.2], ['e4', 0.18], ['e3', 0.16], ['e2', 0.2]], o: [['e1', 0.2], ['I', 0.24]] }, ear2: { i: [['p1', 0.24], ['e6', 0.16]], c: [['e5', 0.24], [['e5', 'e6', 0.35], 0.16], ['e5', 0.16], ['e6', 0.22]], o: [['p1', 0.16], ['I', 0.24]] },
+    paws: { i: [['p1', 0.26]], c: [['p2', 0.135], ['p1', 0.135]], o: [['I', 0.26]] },   // 舔前掌每秒 3～4 下
+    wash: { i: [['p1', 0.26], ['w2', 0.14]], c: [['w3', 0.11], ['w2', 0.11], ['w3', 0.11], ['w2', 0.11], ['w3', 0.1], ['w4', 0.12], ['w5', 0.16], ['w4', 0.12], ['w3', 0.1], ['w2', 0.11]], o: [['p1', 0.16], ['I', 0.26]] },   // 先在鼻子邊快速小抹兩下（每秒約 4.5 下），再從頭頂大抹一下（約 0.7 秒）
+    ear: { i: [['e1', 0.26], ['e2', 0.24]], c: [['e3', 0.26], ['e4', 0.24], ['e3', 0.2], ['e2', 0.25]], o: [['e1', 0.22], ['I', 0.26]] }, ear2: { i: [['p1', 0.26], ['e6', 0.18]], c: [['e5', 0.3], [['e5', 'e6', 0.35], 0.2], ['e5', 0.2], ['e6', 0.26]], o: [['p1', 0.18], ['I', 0.26]] },   // 夾著耳朵順下來，一下約 1 秒
     stand: { i: [['s0', 0.13], ['s1', 0.18], ['s2', 0.1]], c: [['s2', 0.7], ['s3', 0.3], ['s3', 0.6], ['s2', 0.3]], o: [['s1', 0.12], ['s0', 0.18], ['I', 0.16]] },   // 站起來很快，站著時一動也不動地聽
     look: { i: [['U', 0.16], ['l2', 0.1], ['l3', 0.16]], c: [['l3', 1]], o: [['l2', 0.18], ['U', 0.12], ['I', 0.2]] }, look2: { i: [['U', 0.18]], c: [['U', 0.7], ['l2', 0.14], ['l2', 0.6], ['U', 0.16]], o: [['I', 0.24]] },
-    str: { i: [['x1', 0.32, 0.7], ['x2', 0.26, 6.7], ['P', 0.28, 7.7], ['x4', 0.36, 7.4]], c: [['x4', 0.4, 7.4]], o: [['x7', 0.34, 20.4], ['I', 0.26, 19.3]] },   // 先壓低往前伸，再把後腿往後拉直，最後後腳跟上；第三個數字＝身體往前移多少，腳才不會滑
-    scr: { i: [['g0', 0.13], ['g1', 0.15], ['g2', 0.1]], c: [['g3', 0.07], ['g2', 0.07], ['g3', 0.07], ['g4', 0.07], ['g5', 0.07], ['g4', 0.07], ['g3', 0.07], ['g2', 0.07]], o: [['g3', 0.07], ['g4', 0.07], ['g5', 0.08], ['g6', 0.14], ['I', 0.2]] },   // 後腳抓癢每秒約 7 下
-    dig: { i: [['f1', 0.16], ['f2', 0.13], ['d0', 0.12], ['d1', 0.12]], c: [['d2', 0.08], ['d3', 0.08], ['d4', 0.08], ['d5', 0.08], ['d4', 0.08], ['d3', 0.08], ['d2', 0.08], ['d1', 0.1]], o: [['d7', 0.24], ['d8', 0.1], ['d7', 0.08], ['d8', 0.08], ['d7', 0.12], ['I', 0.22]] },   // 左右前爪輪流刨，每秒約 6 下；最後抖掉土
-    flop: { i: [['v1', 0.32], ['v2', 0.3], ['v3', 0.2], ['v4', 0.12], ['v5', 0.2], ['v6', 0.2]] },   // 側翻約 1.3 秒：先歪，再一下子倒下去
+    str: { i: [['x1', 0.5, 0.7], ['x2', 0.4, 6.7], ['x2', 0.55, 6.7], ['P', 0.45, 7.7], ['x4', 0.55, 7.4]], c: [['x4', 0.35, 7.4]], o: [['x7', 0.42, 20.4], ['I', 0.36, 19.3]] },   // 慢慢來：壓低往前伸、停一下，再把後腿往後拉直、停一下，最後後腳跟上（3～5 秒）；第三個數字＝身體往前移多少，腳才不會滑
+    scr: { i: [['g0', 0.14], ['g1', 0.15], ['g2', 0.1]], c: [['g3', 0.09], ['g2', 0.09], ['g3', 0.09], ['g4', 0.09], ['g5', 0.09], ['g4', 0.09], ['g3', 0.09], ['g2', 0.09]], o: [['g3', 0.09], ['g4', 0.09], ['g5', 0.09], ['g6', 0.16], ['I', 0.24]] },   // 後腳抓癢每秒約 5.5 下（貓實測 3～5.5 下，兔子小一點、快一點）
+    dig: { i: [['f1', 0.16], ['f2', 0.13], ['d0', 0.12], ['d1', 0.1]], c: [['d2', 0.05], ['d3', 0.05], ['d4', 0.05], ['d5', 0.05], ['d4', 0.05], ['d3', 0.05], ['d2', 0.05], ['d1', 0.06]], o: [['d7', 0.26], ['d7', 0.2], ['d8', 0.09], ['d7', 0.07], ['d8', 0.07], ['d7', 0.12], ['I', 0.24]] },   // 左右前爪輪流快速刨，每秒約 10 下（由會挖洞的齧齒類實測依體重推算）；最後抖掉土
+    flop: { i: [['v1', 0.16], ['v2', 0.13], ['v3', 0.12], ['v4', 0.08], ['v5', 0.34], ['v6', 0.42]] },   // 倒下去是一瞬間（約 0.2 秒，跟自由落下差不多），之後才慢慢把腿伸直
     side: { s: 'v6', c: [['y3', 0.8], ['y3', 3.6], ['y2', 0.8], ['y2', 4.2], ['y3', 0.8], ['y4', 0.7], ['y4', 3.4], ['y5', 0.6], ['y5', 2.4], ['y6', 0.7], ['y6', 3.6], ['y5', 0.7], ['y4', 0.6], ['y3', 0.7]] },   // 側睡：偶爾調整一下手腳
-    wakeY: { s: 'y3', i: [['y4', 0.24], ['y9', 0.26], ['y9', 0.34], ['v2', 0.26], ['v1', 0.16], ['I', 0.2]] },
+    wakeY: { s: 'y3', i: [['y4', 0.3], ['y9', 0.35], ['y9', 0.8], ['v2', 0.3], ['v1', 0.22], ['I', 0.3]] }, wakeYQ: { s: 'y3', i: [['y4', 0.03], ['y9', 0.04], ['v2', 0.12], ['v1', 0.05], ['I', 0.06]] },   // 平常先抬頭看一下才翻起來；受驚時 0.3 秒內就彈起來
     pet: { i: [['q1', 0.36], ['q2', 0.32]], c: [['q3', 0.6], ['q4', 0.5], ['q4', 1.1], ['q3', 0.5]], o: [['q2', 0.22], ['q1', 0.22], ['I', 0.32]] },
     eat: { i: [['f1', 0.2], ['f2', 0.2]], c: [[['f2', 'f4', 0.34], 0.125], ['f2', 0.125]], o: [['f1', 0.22], ['I', 0.22]] },   // 在外面：低頭吃地上的，每秒嚼 4 下
     hay: { i: [['f1', 0.2], ['f2', 0.2], ['f2', 0.2], ['k1', 0.26]], c: [['k2', 0.125], ['k1', 0.125]], o: [['k2', 0.06], ['k3', 0.1], ['k4', 0.24], ['k5', 0.18], ['I', 0.24]] },   // 在窩裡：叼起乾草慢慢嚼
-    lick: { i: [['U', 0.2], ['lk', 0.22]], c: [[['U', 'lk', 0.7], 0.16], ['lk', 0.16]], o: [['U', 0.2], ['I', 0.2]] },   // 一下一下地舔
+    lick: { i: [['U', 0.2], ['lk', 0.22]], c: [[['U', 'lk', 0.7], 0.15], ['lk', 0.15]], o: [['U', 0.2], ['I', 0.2]] },   // 一下一下地舔
     beg: { i: [['s0', 0.14], ['s1', 0.18], ['s4', 0.1]], c: [['s4', 0.4], [['s1', 's4', 0.5], 0.2], ['s4', 0.2]], o: [['s1', 0.1], ['s0', 0.18], ['I', 0.16]] },
-    doze: { i: [['q1', 0.8], ['q2', 0.7], ['q3', 0.8], ['q3', 0.7], ['q4', 0.7], ['q3', 0.4], ['q4', 0.5], ['q4', 0.7], ['z', 0.7]] }, sleep: { s: 'z', c: [['z', 1]] }, wake: { s: 'z', i: [['q4', 0.3], ['q3', 0.2], ['q2', 0.2], ['q1', 0.24], ['I', 0.32]] }
+    doze: { i: [['q1', 0.8], ['q2', 0.7], ['q3', 0.8], ['q3', 0.7], ['q4', 0.7], ['q3', 0.4], ['q4', 0.5], ['q4', 0.7], ['z', 0.7]] }, sleep: { s: 'z', c: [['z', 1]] }, wake: { s: 'z', i: [['q4', 0.4], ['q3', 0.35], ['q3', 0.5], ['q2', 0.28], ['q1', 0.3], ['I', 0.4]] }, wakeQ: { s: 'z', i: [['q4', 0.05], ['q3', 0.04], ['q2', 0.05], ['q1', 0.07], ['I', 0.09]] }
   };
   function P2(p) { return typeof p === 'string' ? [p, p, 0] : p; } function bare(n) { return n.replace('~', ''); }
   // 兩個位置放到同一段上：回傳 [甲, 乙, 起點比例, 終點比例]
   function span(p, q) { p = P2(p); q = P2(q); var n = p[0] !== p[1] ? p : q[0] !== q[1] ? q : [p[0], q[0]], f = function (z) { return z[0] !== z[1] ? (z[0] === n[0] ? z[2] : 1 - z[2]) : z[0] === n[0] ? 0 : 1; }; return [n[0], n[1], f(p), n[0] === n[1] ? 0 : f(q)]; }
-  function vary(b, an) { var h = (b.n * 7 + 3) % 5; return an === 'turn' ? (b.l < 0.5 ? 'turnJ' : h < 2 ? 'turnF' : 'turn') : an === 'ear' && h > 2 ? 'ear2' : an === 'look' && h > 1 ? 'look2' : an === 'eat' && b.z !== 2 ? 'hay' : an; }
+  function vary(b, an) { var h = (b.n * 7 + 3) % 5; return an === 'turn' ? (b.l < 0.41 ? 'turnJ' : h < 2 ? (h && b.l > 0.85 ? 'turnFP' : 'turnF') : h === 3 && b.l > 0.85 ? 'turnP' : 'turn') : /^wakeY?$/.test(an) && b.l < 0.5 ? an + 'Q' : an === 'ear' && h > 2 ? 'ear2' : an === 'look' && h > 1 ? 'look2' : an === 'eat' && b.z !== 2 ? 'hay' : an; }
   var MID = { F: 1, b: 1 };   // 正面、背面：左右對稱，從這裡換邊
   var HOLD = /stand|look|pet|beg|hay/; function su(a) { return (a || []).reduce(function (x, y) { return x + y[1]; }, 0); }
   var CT = {}; function table(an, l, tk) { tk = tk || 1; var k = an + (l > 90 ? 0 : l) + '|' + tk, c = CT[k]; if (c) return c; var T = TL[an], L = (T.i || []).slice(), o = T.o || [];
